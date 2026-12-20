@@ -2,30 +2,58 @@
 
 Follow [T3 Code](https://github.com/pingdotgg/t3code) agents from the sofa on an LG webOS TV. See who’s still working, which thread needs an answer and what finished while you were away.
 
-![Dashboard showing one astronaut asking for input, two running agents and recent results](docs/dashboard.png)
+## Four ways to monitor a project
 
-**Dashboard** opens when you launch the app. An astronaut waves when a thread needs your input. The finished list shows the latest run of each thread, including failures, cancellations and interruptions. Choose 1, 2, 4, 8, 12 or 24 hours. The TV remembers your choice.
+Press **Green** to cycle through dashboards. The TV remembers where you left off.
+
+| On duty | Cityscape |
+| --- | --- |
+| ![Astronauts show active work alongside recent results](docs/dashboard.png) | ![Each project is a building on the skyline](docs/city.png) |
+| **Deep Water** | **Monaco** |
+| ![Jellyfish show running and waiting threads](docs/water.png) | ![Two agents race while one waits in the pits](docs/race.png) |
+
+**On duty** is the default dashboard. An astronaut waves when a thread needs your input. The finished list shows the latest run of each thread, including failures, cancellations and interruptions. Choose 1, 2, 4, 8, 12 or 24 hours. The TV remembers your choice.
+
+**Cityscape** is the quieter dashboard. Each building represents a project, with mint windows for running threads and amber for input requests. Totals cover all projects. Left and Right move between buildings, Up and Down select a thread, and OK opens it. After 30 seconds without input, controls and the thread title fade out. Remote input brings them back.
+
+**Deep Water** gives each active thread a jellyfish. A request for input turns it amber and brings it to the surface. When you respond in T3 Code, it drifts back down.
+
+**Monaco** puts each active thread in a racing car. Waiting threads stop in the pit lane. Successful runs cross the finish line. Car speed and position are decorative and do not estimate progress.
+
+Both views show up to three threads per page. When work stops, they show the latest results within the time window chosen in On duty. The animated scenes retain their night colours in light mode.
+
+## Threads on the TV
 
 **Threads** groups conversations by project. Move through the list to see the latest 30 messages on the right, with new replies streaming in as they arrive.
 
 ![Project list and live conversation side by side](docs/threads.png)
 
-*Both screenshots use sample data.*
+*All screenshots use sample data.*
+
+## Appearance
+
+Press **Yellow** or click **Theme** to preview colours on the current screen. Left and Right cycle through Solar, Aurora, Nebula and Lunar. Up or Down switches between OLED black and light mode. Press OK to save or Yellow again to cancel. The TV remembers one choice across all screens.
+
+Solar with a pure black background is the default. Light mode gives each palette a tinted background and darker text.
 
 ## Using the remote
 
 | Screen | Button | Action |
 | --- | --- | --- |
-| Dashboard | Left / Right | Change the time window |
-| Dashboard | Up / Down | Page through activity |
-| Dashboard | OK | Open Threads |
+| Dashboard | Green | Cycle On duty, Cityscape, Deep Water and Monaco |
+| Deep Water / Monaco | Left / Right | Select a thread |
+| Deep Water / Monaco | Up / Down | Change page |
+| Deep Water / Monaco | OK | Open the selected thread |
+| On duty | Left / Right | Change the time window |
+| On duty | Up / Down | Page through activity |
+| On duty | OK | Open Threads |
 | Threads | Up / Down | Browse projects and preview conversations |
 | Project heading | OK | Expand or collapse |
 | Thread | OK / Right | Move into the conversation |
 | Conversation | Up / Down | Scroll through replies |
 | Conversation | Left | Return to the thread list |
 | Thread list | Red | Return to Dashboard |
-| Either view | Blue | Forget the TV session after confirmation |
+| Any view | Blue | Forget the TV session after confirmation |
 
 With the Magic Remote pointer, select any dashboard entry to open that thread directly.
 
@@ -43,7 +71,7 @@ The instructions below use Windows PowerShell, Node.js 24, the [webOS CLI](https
 From the repository root, replace the example with the **computer’s** LAN IPv4 address and T3 port.
 
 ```powershell
-'192.0.2.10:3773' | Set-Content server.local.txt -Encoding ascii
+'192.0.2.40:3773' | Set-Content server.local.txt -Encoding ascii
 node scripts/build.mjs
 ares-package --check dist/app
 ares-package dist/app -o dist
@@ -54,7 +82,7 @@ The build sets the client address and the allowed network origins together. Git 
 ### 2. Install on the TV
 
 ```powershell
-ares-install -d myTV dist/com.example.t3webos_0.2.1_all.ipk
+ares-install -d myTV dist/com.example.t3webos_0.2.4_all.ipk
 ares-launch -d myTV com.example.t3webos
 ares-inspect -d myTV com.example.t3webos
 ```
@@ -72,10 +100,12 @@ The helper requests a single-use credential scoped to `orchestration:read` and s
 
 ## Current status
 
-Version 0.2.1 is a development build. Pairing, streaming and session persistence were tested on an LG C4 with the earlier viewer. The dashboard and grouped thread view have been tested locally and still need a hardware pass.
+Phase 2 (0.2.4) includes four dashboards, project navigation and theme selection. Pairing, streaming and session persistence were tested on an LG C4 with the earlier viewer. The dashboard and grouped thread view have been tested locally and still need a hardware pass.
 
 The dashboard uses T3’s live thread feed. Archived threads, idle subagents and older settled threads can be absent. A thread that starts another run moves back to active work. Use T3 Code on your computer to reply or approve actions.
 
 ## Credits
 
 Inspired by [T3 G2](https://github.com/xrehpicx/t3-g2), which showed how to connect a small companion client directly to T3 Code. T3WebOS is an independent project, unaffiliated with LG or T3 Tools.
+
+Monaco uses adapted [circuit geometry](https://github.com/bacinger/f1-circuits) by Tomislav Bacinger under the [MIT licence](app/CIRCUIT-LICENSE.txt).

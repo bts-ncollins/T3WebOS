@@ -133,7 +133,7 @@ function showDashboard(open) {
   if (!recent.length) $('#log').append(element('div','No threads finished in this window.','rest'));
   pages('#paging',activePage,activePages,step=>turnPage(true,step));
   pages('#historyPages',recentPage,recentPages,step=>turnPage(false,step));
-  $('#keys').textContent = '← →   Hours　　 ↑ ↓   Pages　　 OK   Threads';
+  $('#keys').textContent = '← →   Hours　　 ↑ ↓   Pages　　 OK   Threads　 Green   Cityscape';
 }
 
 function turnPage(live, step) {

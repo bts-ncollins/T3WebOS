@@ -135,18 +135,18 @@ function switchView(home, id) {
   draw();
 }
 
-$('#home').onclick = () => switchView(true);
 $('#browse').onclick = () => switchView(false);
 function draw() {
   const open = threads.filter(t => !t.archivedAt && !t.deletedAt);
 
   const running = open.filter(t => stateOf(t) === 'running').length;
   const waiting = open.filter(t => stateOf(t) === 'waiting').length;
-  $('#dashboard').hidden = !dashboard;
-  $('main').hidden = dashboard;
-  $('#home').setAttribute('aria-pressed', String(dashboard));
-  $('#browse').setAttribute('aria-pressed', String(!dashboard));
-  if (dashboard) return showDashboard(open);
+  showView();
+  if (dashboard) {
+    if (view === 'city') return showCity(open,running,waiting);
+    if (view === 'duty') return showDashboard(open);
+    return showScene(open);
+  }
   const groups = groupThreads(open);
   const current = open.find(t => t.id === selected) || open[0];
   if (!current) reading = false;
@@ -195,7 +195,7 @@ function draw() {
     row.id ? '↑ ↓   Browse　　 OK   Read　　 ←   Project　 Red   Dashboard' :
     '↑ ↓   Browse　　 OK   ' + (row.expanded ? 'Collapse' : 'Expand') + ' project　 ←   Dashboard';
   const button = list.children[index];
-  if (!reading && button && document.activeElement !== button) {
+  if (!picker.open && !reading && button && document.activeElement !== button) {
     button.focus({preventScroll:true});
     button.scrollIntoView({block:'nearest'});
   }
@@ -225,9 +225,9 @@ function change(item) {
 
 function start() {
   form.hidden = true;
-  $('#home').hidden = $('#browse').hidden = $('footer').hidden = false;
-  $('#dashboard').hidden = !dashboard;
-  $('main').hidden = dashboard;
+  for (const button of document.querySelectorAll('header button')) button.hidden = false;
+  $('footer').hidden = false;
+  showView();
   stopShell = watch(null, snapshot, change, state => { shellState = state; showState(); });
 }
 
@@ -244,9 +244,15 @@ form.onsubmit = async event => {
 document.addEventListener('keydown', event => {
   if (!token) return;
   const key = event.keyCode;
+  if (picker.open || key === 405 || key === 84) {
+    event.preventDefault();
+    if (!event.repeat) appearanceKey(key);
+    return;
+  }
+  if (dashboard && key === 404) { event.preventDefault(); if (!event.repeat) cycleView(); return; }
   if (key === 406 && confirm('Forget this TV session?')) return disconnect();
   if (dashboard) {
-    if ([13,37,38,39,40].includes(key)) { event.preventDefault(); dashboardKey(key); }
+    if ([13,37,38,39,40].includes(key)) { event.preventDefault(); if (view==='city') cityKey(key); else if (view==='duty') dashboardKey(key); else sceneKey(key); }
     return;
   }
   if (!reading && [461,27,403].includes(key)) { event.preventDefault(); switchView(true); return; }

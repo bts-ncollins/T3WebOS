@@ -11,7 +11,7 @@ if (!isIPv4(ip) || !/^[1-9][0-9]{0,4}$/.test(port) || Number(port) > 65535 ||
 }
 
 mkdirSync('dist/app', { recursive: true });
-for (const name of ['appinfo.json', 'main.js', 'dashboard.js', 'styles.css', 'icon.png', 'largeIcon.png']) {
+for (const name of ['appinfo.json', 'main.js', 'appearance.js', 'skyline.js', 'water.js', 'monaco.js', 'scenes.js', 'CIRCUIT-LICENSE.txt', 'dashboard.js', 'styles.css', 'icon.png', 'largeIcon.png']) {
   copyFileSync('app/' + name, 'dist/app/' + name);
 }
 for (const name of ['index.html', 'client.js']) {

@@ -1,6 +1,14 @@
 # Can T3 interrupt a film?
 
-A brief system toast is a realistic experiment with a companion running on the T3 computer. The installed TV app alone cannot post one over another app. Whether a selectable toast can launch this developer-installed app on the C4 is still unverified.
+**Plain toasts work over other content on the tested LG C4.** The viewer confirmed the notification was visible with T3WebOS in the background. The clickable variant appeared but could not be selected. T3WebOS remained hidden and recorded no relaunch event or launch parameter.
+
+## C4 trial · 20 December 2026
+
+Tested with T3WebOS 0.6.0 and webOS TV SDK 9.2.4. A Windows companion paired separately over a secure WebSocket, requesting only `WRITE_NOTIFICATION_TOAST`. It sent synthetic text through [the system toast endpoint](https://github.com/home-assistant-libs/aiowebostv/blob/main/aiowebostv/endpoints.py). The TV returned success for both the plain message and the message carrying an app ID and test parameter. Success confirmed delivery to the TV service, not click support.
+
+The exact viewing source was not recorded. Live TV, HDMI and individual streaming apps still need separate checks. No real thread content was sent and no always-on listener was installed.
+
+**Recommendation** — Keep notifications informational. Try assigning T3WebOS to a spare [LG Quick Access number](https://www.lg.com/us/simroom/tvs/user-guide/2024/set-up-quick-access-shortcuts) and opening Actions with Blue. Eligibility of a developer-installed app for Quick Access is unverified. Avoid taking over the screen automatically.
 
 ## Which options fit the C4?
 
@@ -12,7 +20,7 @@ A brief system toast is a realistic experiment with a companion running on the T
 | Select a toast to open T3WebOS | Connect SDK documents `showClickableToastForApp`. Its [reference implementation](https://github.com/ConnectSDK/Connect-SDK-Android-Core/blob/master/src/com/connectsdk/service/WebOSTVService.java#L690-L717) passes an app ID and optional parameters. Current firmware, remote selection, developer-installed targets and parameter delivery all need testing. |
 | Open the app separately | [LG’s Application Manager](https://webostv.developer.lge.com/develop/references/application-manager) accepts launch parameters. Handle both initial launch and relaunch. Switching away from the programme should require the viewer to choose it. |
 
-## Recommended experiment
+## Reproducing the experiment
 
 1. Pair a companion on the T3 computer with the TV as a remote controller. This is separate from webOS Developer Mode and the TV’s interactive T3 session. Use a dedicated **read-only** T3 session and keep the controller key on the computer.
 2. Send a synthetic plain toast while viewing a broadcast, HDMI and a streaming app. Record whether it appears, whether playback continues and whether the remote can select it. Avoid waking the TV or changing inputs automatically.
@@ -21,4 +29,4 @@ A brief system toast is a realistic experiment with a companion running on the T
 
 Start with **“T3 needs your input”**. Omit conversation text, commands, credentials and project names from this shared screen. Suppress settled threads, ignore existing requests on initial connection, deduplicate reconnects by request ID, group bursts and offer quiet hours. Make completion notices optional.
 
-This is an investigation. No notification service, remote-control pairing or background listener is installed.
+The controller pairing is independent of the TV’s access to T3. The trial saved the controller key using Windows user encryption outside the project. It did not grant access to T3 conversations or enable live alerts.

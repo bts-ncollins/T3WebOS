@@ -10,6 +10,21 @@ const { interactionState, answerQuestions, dispatchMessage, actionVersion, needs
   { crypto },
 );
 const thread = { id: 't', hasActionableProposedPlan: true };
+test('agent links merge turn items, projected agents and background tasks without duplicate readers', () => {
+  const projection = {
+    thread,
+    turnItems: [{ id: 'i', type: 'subagent', subagentId: 'a', childThreadId: 'child' }],
+    subagents: [{ id: 'a', status: 'completed', title: 'First' }],
+  };
+  const pendingBackgroundTasks = ['child', 'other', 'other'].map((childThreadId, i) => ({
+    kind: 'subagent', taskId: 'task-' + i, childThreadId, remoteChild: true,
+  }));
+  const { conversations } = interactionState(projection, { ...thread, pendingBackgroundTasks });
+  assert.deepEqual(Array.from(conversations, agent => agent.childThreadId), ['other', 'child']);
+  assert.equal(conversations[0].remoteChild, true);
+  assert.equal(conversations[1].title, 'First');
+});
+
 test('settlement suppresses attention without hiding a completed thread that still needs input', () => {
   for (const flag of [
     { pendingRuntimeRequest: { id: 'r' } },

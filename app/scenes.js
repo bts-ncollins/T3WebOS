@@ -26,10 +26,20 @@ function changeView(name) {
   else switchView(true);
 }
 
-function cycleView() {
+function nextView(followingScene = false) {
   // Follow cycles scenery behind one caption stream. Multi-view has its own streams.
-  if (view === 'cats' && !peek.open) return multi.enter();
-  changeView(views[(views.indexOf(view) + 1) % views.length]);
+  if (view === 'cats' && !followingScene) return 'multi';
+  return views[(views.indexOf(view) + 1) % views.length];
+}
+
+function nextViewLabel(followingScene) {
+  return document.getElementById(tabs[nextView(followingScene)] || 'multiTab').textContent;
+}
+
+function cycleView() {
+  const next = nextView(peek.open);
+  if (next === 'multi') return multi.enter();
+  changeView(next);
 }
 
 function showView() {
@@ -39,7 +49,6 @@ function showView() {
   }
   $('#browse').setAttribute('aria-pressed', String(!dashboard));
   multi.setVisible(dashboard && view === 'multi');
-  appearanceButton.textContent = dashboard && view === 'cats' ? 'Theme & season' : 'Theme';
   $('main').hidden = dashboard;
   $('#dashboard').hidden = !dashboard || view !== 'duty';
   const wasHidden = city.hidden;
@@ -167,11 +176,9 @@ function showScene(open) {
       return b;
     }),
   );
-  $('#keys').textContent =
-    (pages > 1 ? page + 1 + '/' + pages + '　↑ ↓ Page　' : '') +
-    (current ? '← → Thread　OK ' + (view === 'race' ? 'Team Radio' : 'Peek') + '　' : '') +
-    'Green ' +
-    (alley ? 'Multi-view' : document.getElementById(tabs[views[views.indexOf(view) + 1]]).textContent);
+  screenKeys(candidates.length > 1 && ['← →', 'Thread'],
+    pages > 1 && ['↑ ↓', 'Page ' + (page + 1) + '/' + pages],
+    current && ['OK', view === 'race' ? 'Team Radio' : 'Peek']);
   if (!renderer) {
     renderer = alley
       ? createCatAlley(surface)
@@ -193,13 +200,19 @@ function openJob(id) {
   openPeek(id);
 }
 
-surface.onclick = (event) => {
+function subjectAt(event) {
   if (!renderer?.hit) return;
   const bounds = surface.getBoundingClientRect();
-  const id = renderer.hit(
+  return renderer.hit(
     (event.clientX - bounds.left) / bounds.width,
     (event.clientY - bounds.top) / bounds.height,
   );
+}
+surface.onpointermove = event => {
+  surface.style.cursor = subjectAt(event) ? 'pointer' : 'default';
+};
+surface.onclick = (event) => {
+  const id = subjectAt(event);
   if (id) openJob(id);
 };
 

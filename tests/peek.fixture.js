@@ -70,12 +70,34 @@ setTimeout(async () => {
     check(getComputedStyle(messages).fontFamily.startsWith('Nunito'), 'reader typeface');
     key(405);
     check(seasonButton.hidden, 'season only in Cat Alley');
+    const swatches = document.getElementById('palettes');
+    check(picker.offsetHeight < innerHeight / 2, 'keep the live preview visible');
+    check(swatches.querySelectorAll('canvas').length === 4, 'skyline for each palette');
+    const selectedTheme = root.dataset.theme;
+    key(39);
+    key(40);
+    check(root.dataset.mode === 'light' && root.dataset.theme !== selectedTheme, 'preview theme and mode');
+    check(document.activeElement === swatches.querySelector('[aria-pressed=true]'), 'selected palette focus');
+    check([...swatches.children].every(b => b.scrollHeight <= b.clientHeight), 'labels fit');
     key(405);
+    check(root.dataset.mode === 'dark' && root.dataset.theme === selectedTheme, 'cancel theme and mode');
     for (const v of views) {
       if (v === 'race') sceneId = 't0';
       changeView(v);
       key(v === 'duty' ? 40 : 39);
-      key(13);
+      if (v === 'race' || v === 'water') {
+        renderer.paint(0);
+        const box = surface.getBoundingClientRect();
+        let hit;
+        for (let y = 0; !hit && y < 100; y++)
+          for (let x = 0; x < 100; x++)
+            if (renderer.hit(x / 100, y / 100) === sceneId) {
+              hit = { clientX: box.left + box.width * x / 100, clientY: box.top + box.height * y / 100 };
+              break;
+            }
+        check(hit, v + ' has a pointer target');
+        surface.dispatchEvent(new MouseEvent('click', hit));
+      } else key(13);
       await wait();
       flush();
       check(
@@ -106,6 +128,9 @@ setTimeout(async () => {
       update(2, 'Message details\n'.repeat(75));
       flush();
       check(atBottom() && last === messages.lastElementChild, v + ' live append');
+      panel.dispatchEvent(new WheelEvent('wheel', {deltaY: -120, cancelable: true}));
+      check(!following && !atBottom(), 'wheel over reader pauses following');
+      key(13);
       key(38);
       const offset = messages.scrollTop;
       update(3, 'Message details\n'.repeat(100));
@@ -230,6 +255,8 @@ setTimeout(async () => {
     const alley = renderer;
     key(405);
     check(!seasonButton.hidden && !christmas, 'classic by default');
+    check($('#themeKeys').textContent.includes('Season'), 'Green switches season here');
+    check($('#themeKeys').scrollWidth <= $('#themeKeys').clientWidth, 'season shortcuts fit');
     key(404);
     check(
       christmas && getComputedStyle(surface).backgroundImage.includes('alley-christmas.png'),

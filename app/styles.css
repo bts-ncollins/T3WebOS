@@ -46,7 +46,7 @@ b { display:grid; grid-template-columns:repeat(11,.31vw); gap:.07vw }
 i { width:.31vw; height:.31vw; background:var(--accent); border-radius:50% }
 i.off { background:var(--wire) }
 #activity, output, footer, #count, #phase { font-size:1.22vw; color:var(--dim); font-weight:normal }
-output, #count, #phase, footer span:nth-child(2) { margin-left:auto }
+output, #count, #phase { margin-left:auto }
 output::before { content:""; display:inline-block; width:.6vw; height:.6vw; margin-right:.55vw; border-radius:100%; background:currentColor }
 output.live, .running, section small { color:var(--live) }
 .waiting { color:var(--warning) }
@@ -138,25 +138,6 @@ header button:hover { color:var(--text) }
 #phase.waiting { color:var(--warning) }
 .thread.waiting:focus::before { background:var(--contrast) }
 
-#appearance { background:none; padding:.5vw; color:var(--text) }
-#appearance::before { content:""; display:inline-block; width:1vw; height:.55vw; background:#ffce37; margin-right:.65vw; border-radius:.12vw }
-#appearance:hover { background:var(--hover) }
-#picker { position:fixed; inset:auto 0 0; max-width:none; width:100%; height:10vh; margin:0; padding:0 4vw; color:var(--text); background:var(--ground); border:0; border-top:.12vw solid var(--accent); font:inherit }
-#picker[open] { display:flex; align-items:center; gap:.7vw }
-#picker::backdrop { background:transparent }
-#picker button { font-size:1.32vw; background:transparent; padding:.65vw .8vw; color:var(--secondary) }
-#picker button::before { content:""; display:inline-block; vertical-align:middle; width:1.1vw; height:1.1vw; margin-right:.6vw; border-radius:50%; background:var(--accent); box-shadow:inset -.38vw -.2vw var(--live) }
-#picker button[aria-pressed=true] { color:var(--text); background:var(--selected); outline:.15vw solid var(--accent) }
-#picker #mode { margin-left:auto; color:var(--text) }
-#picker #mode::before { border:.11vw solid currentColor; background:linear-gradient(90deg,currentColor 50%,transparent 50%); box-shadow:none }
-#picker #season::before { width:1vw; height:.55vw; background:#42cc75; box-shadow:none; border-radius:.1vw }
-#picker button { white-space:nowrap }
-#picker #apply { background:var(--accent); color:var(--contrast); font-weight:bold }
-#picker #apply::before, #picker #cancel::before { display:none }
-#picker button:hover { text-decoration:underline }
-#picker small { font-size:1.1vw; color:var(--dim) }
-:root[data-mode=light] #picker [data-theme] { --accent:var(--day); --live:var(--day-live) }
-#picker [data-theme] { --accent:var(--night); --live:var(--night-live) }
 :root[data-mode=light] #dashboard canvas { filter:drop-shadow(0 .12vw .1vw #10141e66) }
 #city { position:relative; height:80vh; overflow:hidden; background:var(--ground) }
 #city canvas { position:absolute; width:100%; height:68%; bottom:11%; image-rendering:pixelated }
@@ -241,16 +222,13 @@ article { position:relative }
 #peek h1 { font-size:1.87vw; margin:.7vw 0 1.1vw }
 #peek #messages { outline:none; padding:1.25vw .75vw 2vh 0; font-size:1.47vw }
 #peek #latest { right:1vw; bottom:1vh }
-.broadcast, #peekKeys { display:flex; align-items:center; gap:1vw; flex:none }
+.broadcast { display:flex; align-items:center; gap:1vw; flex:none }
 .broadcast { height:12vh; padding-top:1.5vh; border-bottom:.15vw solid var(--accent); color:var(--accent) }
 #channel { font-size:1.6vw; letter-spacing:.01em; white-space:nowrap }
 #connection { color:var(--secondary); font-size:1.1vw; text-align:right; line-height:1.1 }
 #connection.live { color:var(--live) }
-#closePeek, #peekKeys button { background:transparent; padding:.6vw .15vw; color:var(--text) }
+#closePeek { background:transparent; padding:.6vw .15vw; color:var(--text) }
 #closePeek { font-size:2.3vw; line-height:1; padding:.4vw .6vw }
-#peekKeys { justify-content:space-between; border-top:1px solid var(--wire); height:10vh; padding-bottom:1vh; font-size:1.2vw; color:var(--secondary) }
-#peekKeys #expandReader { color:var(--accent); font-weight:bold }
-#fullThread::before { content:""; display:inline-block; width:.85vw; height:.48vw; background:#f45151; margin-right:.4vw; border-radius:.1vw }
 #peek button:hover { outline:.13vw solid var(--accent) }
 #carNumber, #signal { display:none }
 #peek[data-view=race] .broadcast {
@@ -299,7 +277,6 @@ body[data-peek=race] #scene #entries button[aria-current=true] { background:#202
 #peek[data-mode=focus] h1 { font-size:2.1vw; margin:.35vw 0 .85vw }
 #peek[data-mode=focus] #messages { font-size:1.74vw; line-height:1.48; padding-right:2vw }
 #peek[data-mode=focus] section small { font-size:1.3vw }
-#peek[data-mode=focus] #peekKeys { height:8vh; padding-bottom:0; font-size:1.35vw }
 @keyframes radioWave { from { transform:scaleY(.18) } to { transform:scaleY(1) } }
 @media (prefers-reduced-motion:no-preference) {
   #peek[open] { animation:peekIn .28s cubic-bezier(.2,.8,.3,1) }
@@ -317,8 +294,8 @@ body[data-peek=race] #scene #entries button[aria-current=true] { background:#202
   color:#f4f7fa; justify-content:flex-end; animation:none;
 }
 #peek[data-mode=follow]::backdrop { background:transparent }
-#peek[data-mode=follow] :is(article,.broadcast,#peekKeys) { display:none }
-#peek[data-mode=follow] #captions { display:block; padding:0 5vw 3.8vh }
+#peek[data-mode=follow] :is(article,.broadcast) { display:none }
+#peek[data-mode=follow] #captions { display:block; padding:0 5vw 1.3vh }
 .captionHead { display:flex; align-items:center; gap:1.2vw; font-size:1.25vw; margin-bottom:1.25vh }
 #captionProject, #captionTitle { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0 }
 #captionProject { color:var(--night); font-weight:bold; max-width:24vw; flex-shrink:0 }
@@ -326,8 +303,6 @@ body[data-peek=race] #scene #entries button[aria-current=true] { background:#202
 #captionTitle { color:#dee4eb; border-left:.12vw solid #636872; padding-left:1.2vw }
 #captionState { margin-left:auto; color:var(--night-live); white-space:nowrap }
 #captionState.waiting { color:#ffcc61 }
-#captions button { background:none; padding:.25vw .5vw; font-size:1.14vw; color:#bcc6d2; white-space:nowrap; outline:none }
-#captions button:hover { color:white; text-decoration:underline }
 #captionText {
   font-size:2.04vw; line-height:1.31; max-height:3.93em; overflow:hidden;
   white-space:pre-line; overflow-wrap:anywhere; text-shadow:0 .1em .2em #000;

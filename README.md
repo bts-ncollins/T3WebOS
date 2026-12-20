@@ -12,7 +12,7 @@ Watch two, three or four live conversations at once. Press **0** from a dashboar
 
 ![Four live conversations with separate status indicators](docs/multi.png)
 
-Press **Up** from the top row or **0** on the grid to choose threads. Select **Layout** and use Left or Right to change the pane count. Three panes put one large conversation on the left. Select a pane, press Right and choose a thread with OK. The TV saves the layout and fixed thread IDs locally. Changing a pane leaves T3 pins untouched.
+Press **Up** from the top row or **0** on the grid to choose threads. Select **Layout** and use Left or Right to change the pane count. Three panes put one large conversation on the left. The map in the top right highlights the pane you're editing. Press Right and choose a thread with OK. The TV saves the layout and fixed thread IDs locally. Changing a pane leaves T3 pins untouched.
 
 | Choose threads | Three panes in light mode |
 | --- | --- |
@@ -20,7 +20,13 @@ Press **Up** from the top row or **0** on the grid to choose threads. Select **L
 
 **Follow activity** fills a pane automatically, prioritising requests, then running work and recent results within the On duty window. Settled threads appear only when assigned manually. **Reset to auto** releases all fixed assignments. Empty panes wait for new activity.
 
-For the investigation into toasts over other apps, live TV and HDMI, see [Notifications on the C4](docs/notifications.md).
+## Notifications while watching TV
+
+The optional [Windows companion](docs/notifications.md) sends a brief LG system toast when a thread needs input, even with T3WebOS in the background. It groups requests, skips settled threads and keeps names, commands and conversations off the shared screen. Open T3WebOS and press **Blue** for Actions. The toast itself wasn't selectable on the C4.
+
+The [notification catalogue](docs/notifications.md#notification-catalogue) lists 54 signals. Opt in to run outcomes, problems, agents, background work, thread changes or T3 connection alerts on the Windows computer.
+
+Run it on the T3 computer. It can start silently at Windows sign-in, with optional quiet hours and a separate read-only T3 session. No TV app update is required.
 
 ## Phase 4 · Interactions
 
@@ -113,11 +119,17 @@ In Monaco, **Team Radio** matches the car’s number and colour. The signal bars
 
 ## Appearance
 
-Press **Yellow** or click **Theme** to preview colours on the current screen. Left and Right cycle through Solar, Aurora, Nebula and Lunar. Up or Down switches between OLED black and light mode. Press OK to save or Yellow again to cancel. The TV remembers one choice across all screens.
+Press **Yellow** or click **Theme** to preview colours on the current screen. Left and Right cycle through Solar, Aurora, Nebula and Lunar. Up or Down switches the screen and all four miniature skylines between OLED black and light mode. Press OK to save or Back to cancel. The TV remembers one choice across all screens.
+
+![Four theme previews under the snowy Cat Alley skyline](docs/theme.png)
 
 Solar with a pure black background is the default. Light mode gives each palette a tinted background and darker text.
 
 ## Using the remote
+
+Read the strip at the bottom of the active screen. The arrows, OK and Back change with focus. The colour keys appear in remote order, with their names printed on the buttons. When you open a sheet, its controls replace the ones underneath. Cityscape hides the strip after 30 seconds of inactivity. Move the pointer to bring it back.
+
+**Green changes meaning in a conversation.** In Peek or Focus it closes the reader and goes to the named dashboard. In Follow it changes the scenery and keeps the conversation. In the Cat Alley theme chooser it switches the season.
 
 | Screen | Button | Action |
 | --- | --- | --- |
@@ -125,6 +137,11 @@ Solar with a pure black background is the default. Light mode gives each palette
 | Dashboard or Threads | 0 or keyboard M | Open Multi-view |
 | Multi-view | 0 or Up from the top row | Choose threads and layout |
 | Multi-view | OK / Blue / Red | Open Focus, Actions or Threads for the highlighted pane |
+| Multi-view | OK on an empty pane | Choose a thread |
+| Multi-view chooser | Left / Right on Layout | Change the number of panes |
+| Multi-view chooser | OK or Right on a pane | Browse threads. OK assigns one and Left returns to the panes |
+| Multi-view chooser | Back or 0 | Close the chooser and keep changes |
+| Dashboard or reader | Yellow | Open Theme. Left and Right preview palettes, Up and Down toggle light mode, OK saves and Back or Yellow cancels |
 | Cat Alley | Yellow, Green, OK | Switch the Christmas scene on or off and save |
 | Dashboard | Red | Open Threads |
 | Dashboard | OK | Peek at the selected thread |
@@ -138,10 +155,10 @@ Solar with a pure black background is the default. Light mode gives each palette
 | Peek / Focus | OK | Resume following the latest reply |
 | Peek | Left / Back | Close Peek |
 | Peek | Right | Expand into Focus |
-| Focus | Left / Back | Return to Peek |
+| Focus | Left / Back | Return to Peek, or to the grid when opened from Multi-view |
 | Focus | Right | Start Follow |
 | Follow | Green | Cycle dashboards while following the same thread |
-| Follow | OK / Right | Open Peek / Focus |
+| Follow | OK / Right | Open Peek / Focus. Both open Focus on Multi-view |
 | Follow | Left / Back | Stop following |
 | Peek / Focus / Follow | Red | Open the current thread in Threads |
 | Threads | Up / Down | Browse projects and preview conversations |
@@ -149,13 +166,27 @@ Solar with a pure black background is the default. Light mode gives each palette
 | Thread | OK / Right | Move into the conversation |
 | Conversation | Up / Down | Scroll through replies. Moving up pauses automatic scrolling |
 | Conversation | OK / Right | Jump to the newest text and resume following |
-| Conversation | Left | Return to the thread list |
-| Thread list | Red | Return to Dashboard |
+| Conversation | Left or Back | Return to the thread list |
+| Thread list | Red or Back | Return to Dashboard |
 | Any dashboard or reader | Blue or keyboard A | Open Actions |
+| Actions menu | Up / Down, then OK or Right | Choose a page and enter it |
+| Actions page | Up / Down, OK, Left | Move or scroll, select, return to the menu |
+| Actions text field | Up at the start / Down at the end | Move to the previous or next control. Back returns to the menu |
+| Actions confirmation | Up / Down, then OK | Choose Go back or Confirm. Back restores the draft |
 | Actions | Blue | Refresh requests and clear unsent edits |
 | Actions | TV session | Check permissions or forget the session after confirmation |
 
-With the Magic Remote pointer, click a thread entry or the selected Cityscape building to open Peek. Use the buttons along the bottom to change modes. Click outside the reader to dismiss it.
+With the Magic Remote pointer, click a thread entry, the selected Cityscape building, a cat, a jellyfish, a car or its number to open Peek. Roll the wheel over the conversation or its heading to scroll. OK jumps to the latest message. Click outside the reader to dismiss it.
+
+## Model and agent conversations
+
+**Blue → Thread → Change model** lists alternatives from the current provider. Large catalogues open in alphabetical ranges. Review the change and confirm to apply the new model with its default options. During a run, the provider decides whether the change applies immediately or on the next turn. The TV doesn't switch providers or restart work.
+
+**Blue → Run & queue → Read** opens a linked agent's live conversation in Actions, including on a read-only pairing. Scroll with the arrows or wheel, press OK for the latest text and Back to return to the list. **Summary** means the provider supplied task details without a local conversation. Remote environments must be opened separately. Refresh Actions with Blue to discover new agents.
+
+| Change model | Agent conversation |
+| --- | --- |
+| ![Model choices from a sample provider](docs/models.png) | ![Read-only agent conversation in Actions](docs/agent.png) |
 
 ## Build and install
 
@@ -182,7 +213,7 @@ The build sets the client address and the allowed network origins together. Git 
 ### 2. Install on the TV
 
 ```powershell
-ares-install -d myTV dist/com.example.t3webos_0.6.0_all.ipk
+ares-install -d myTV dist/com.example.t3webos_0.6.3_all.ipk
 ares-launch -d myTV com.example.t3webos
 ares-inspect -d myTV com.example.t3webos
 ```
@@ -204,9 +235,9 @@ The helper sends a single-use credential through the inspector. Both modes reque
 
 ## Current status
 
-Version 0.6.0 adds Multi-view. Each visible conversation has one live subscription, shared with Focus and Threads. Hiding the app releases the subscriptions.
+Version 0.6.3 adds direct selection in Deep Water and Monaco, a model picker and an agent reader. See the [implementation worksheet](docs/worksheet.md) for coverage and verification.
 
-Version 0.4.1 was installed and launched on an LG C4. The TV retained its interactive pairing and connected to the live thread feed. Multi-view has been tested in desktop Chromium with sample data.
+Version 0.6.3 was installed and launched on an LG C4. The TV retained its interactive pairing and connected to the live T3 feed. The Windows companion is running with attention alerts and automatic startup enabled, and the TV accepted a test toast. The updated dialogs were tested in desktop Chromium with sample data.
 
 Run `node --test tests/*.test.mjs` for the client, conversation, dashboard and interaction checks. The browser checks use sample data and look for Chrome in the standard Windows installation folder. Set `CHROME_PATH` to use another Chromium executable.
 

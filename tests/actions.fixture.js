@@ -17,7 +17,7 @@ const demo = {
     id: 't' + i,
     title,
     projectId: 'p' + [0, 1, 2, 1, 3, 2][i],
-    modelSelection: { model: 'demo' },
+    modelSelection: { instanceId: 'provider', model: 'demo', options: [{id:'effort', value:'high'}] },
     runtimeMode: 'approval-required',
     interactionMode: 'default',
     status: i < 3 ? 'running' : 'completed',
@@ -71,6 +71,7 @@ let requests = [approve],
 function projection(t) {
   return {
     thread: t,
+    subagents: t.subagents || [],
     runs: [...(t.activeRunId ? [{ id: t.activeRunId, status: 'running', ordinal: 1 }] : []), ...queue],
     runtimeRequests: t.id === 't0' ? requests : [],
     visibleTurnItems: items.map((item) => ({ item })),
@@ -114,6 +115,13 @@ function watch(id, snap, update, status) {
   }
   const timer = setTimeout(() => {
     if (!id) snap(demo);
+    else if (id === 'child') {
+      snap({ projection: { messages: [
+        {id:'task', threadId:id, role:'user', text:'Check the winter scene on the smallest screen.', createdAt:stamp(1)},
+        {id:'agent-row', threadId:id, role:'assistant', streaming:true,
+          text:'The snow stays behind the thread labels. I’m checking whether the scarves are still visible when the cats jump onto the wall.', createdAt:stamp(0)},
+      ] } });
+    }
     else {
       const p = projection(demo.threads.find((t) => t.id === id));
       const texts = {
@@ -155,7 +163,13 @@ async function api(path) {
   const t = demo.threads.find((t) => path.includes('/' + t.id + '/'));
   return structuredClone({ projection: projection(t) });
 }
+let catalog = [{slug:'demo'}, {slug:'fast', name:'Quick'}];
 async function operate(command, method) {
+  if (method === 'server.getConfig') return {providers: [
+    {instanceId:'provider', enabled:true, installed:true, displayName:'Demo',
+      models:catalog},
+    {instanceId:'other', enabled:true, installed:true, models:[{slug:'wrong-provider'}]},
+  ]};
   if (method === 'threadHandoff.options')
     return { options: [{ label: 'Local', environmentId: 'dev', projectId: 'p0' }] };
   if (method === 'workflows.get')
@@ -191,6 +205,8 @@ async function screenshot(name) {
       approval: 'race',
       questions: 'cats',
       message: 'water',
+      agent: 'cats',
+      models: 'duty',
       'team-radio': 'race',
       'cat-alley': 'cats',
       'cat-alley-christmas': 'cats',
@@ -198,6 +214,9 @@ async function screenshot(name) {
       follow: 'water',
       threads: 'duty',
       lineup: 'multi',
+      theme: 'cats',
+      'theme-light': 'duty',
+      'lineup-light': 'multi',
       'multi-light': 'multi',
     }[name] || name;
   if (name === 'cat-alley-christmas') {
@@ -213,7 +232,14 @@ async function screenshot(name) {
     items = [question];
   }
   if (name === 'message') queued();
-  if (name === 'multi-light') {
+  if (name === 'agent') demo.threads[0].subagents = [
+    {id:'worker',childThreadId:'child',title:'Winter scene review',status:'running'},
+  ];
+  if (name === 'models') {
+    demo.threads[0].modelSelection.model = 'demo-standard';
+    catalog = ['Fast','Standard','Deep','Compact'].map(name => ({name, slug:'demo-' + name.toLowerCase()}));
+  }
+  if (name.endsWith('-light')) {
     light = true;
     previewAppearance();
   }
@@ -226,15 +252,33 @@ async function screenshot(name) {
   }
   await tick();
   if (name === 'lineup') key(48);
+  if (name === 'theme' || name === 'theme-light') {
+    key(405);
+    key(39);
+    if (name === 'theme') key(404);
+  }
+  if (name === 'lineup-light') {
+    key(48);
+    key(38);
+    key(37);
+    key(40);
+    key(40);
+    key(39);
+  }
   if (name === 'multi-light') {
     key(48);
     key(38);
     key(37);
     key(461);
   }
-  if (['approval', 'questions', 'message'].includes(name)) {
+  if (['approval', 'questions', 'message', 'agent', 'models'].includes(name)) {
     key(406);
     await tick();
+    if (name === 'agent' || name === 'models') {
+      const tab = name === 'agent' ? 'runs' : 'thread';
+      $('#actTabs [data-tab=' + tab + ']').click();
+      key(13);
+    }
     if (name === 'questions') {
       key(39);
       key(13);
@@ -248,6 +292,16 @@ async function screenshot(name) {
   }
   document.title = 'Sample ' + name;
 }
+function checkGuide(selector, ...expected) {
+  const visible = [...document.querySelectorAll('.guide')].filter(
+    el => el.offsetWidth && getComputedStyle(el).visibility === 'visible',
+  );
+  const bar = $(selector);
+  check(visible.length === 1 && visible[0] === bar, 'only ' + selector + ' should be visible');
+  check(bar.scrollWidth <= bar.clientWidth && bar.scrollHeight <= bar.clientHeight, selector + ' fits');
+  const text = bar.innerText;
+  for (const label of expected) check(text.includes(label), selector + ' missing ' + label);
+}
 async function exercise() {
   for (const v of views) {
     sceneId = dutyId = 't0';
@@ -255,8 +309,11 @@ async function exercise() {
     for (const mode of ['dashboard', 'peek', 'focus', 'follow']) {
       if (mode === 'peek') openPeek('t0');
       if (mode === 'focus' || mode === 'follow') setReaderMode(mode);
+      if (mode === 'dashboard') checkGuide('footer', '0', 'Multi-view', 'Red', 'Green', 'Yellow', 'Blue');
+      else checkGuide('#peekKeys', 'Back', 'Red', 'Green', 'Yellow', 'Blue', mode === 'focus' ? 'Follow' : 'Focus');
       key(406);
       await tick();
+      checkGuide('#actKeys', 'Menu', 'Open', 'Close', 'Refresh');
       check(actions.open && $('#actTitle').textContent === demo.threads[0].title, v + ' ' + mode + ' target');
       check(
         $('#actions').scrollHeight <= $('#actions').clientHeight &&
@@ -272,6 +329,14 @@ async function exercise() {
     closePeek();
   }
   switchView(false, 't0');
+  checkGuide('footer', 'Read', 'Project', 'Dashboard', 'Multi-view');
+  key(37);
+  checkGuide('footer', 'Collapse', 'Threads');
+  key(39);
+  key(13);
+  checkGuide('footer', 'Scroll', 'Latest', 'List');
+  check($('#redKey').hidden && $('#greenKey').hidden, 'no unavailable shortcuts while reading');
+  key(461);
   const targetThread = demo.threads[0];
   const setSettlement = (settled) => {
     targetThread.settledOverride = settled ? 'settled' : 'active';
@@ -323,16 +388,19 @@ async function exercise() {
   check(actions.open && $('#actions').dataset.page === 'review', 'list opens review');
   key(39);
   check(document.activeElement.tagName === 'TEXTAREA', 'focus feedback');
+  checkGuide('#actKeys', 'Next at end', 'Back', 'Menu');
   document.activeElement.value = 'Use the offline suite';
   key(40);
   key(40);
   key(40);
   key(13);
   check(!sent.length && document.activeElement.textContent.includes('Go back'), 'safe review focus');
+  checkGuide('#actKeys', 'Review', 'Go back');
   key(461);
   check($('#actContent textarea').value === 'Use the offline suite', 'draft retained');
   clickAction('Decline');
   key(40);
+  checkGuide('#actKeys', 'Confirm', 'Go back');
   key(13);
   key(13);
   await tick();
@@ -355,6 +423,7 @@ async function exercise() {
   await tick();
   clickAction('Send answers');
   check($('#actStatus').textContent.includes('Give one'), 'required answer');
+  checkGuide('#actKeys', 'Menu', 'Back');
   clickAction('Blue hour');
   clickAction('Send answers');
   clickAction('Confirm');
@@ -475,13 +544,93 @@ async function exercise() {
   );
   key(27);
   queue = [];
+  const beforeModel = sent.length;
+  t.activeRunId = 'r';
+  key(406);
+  await tick();
+  $('#actTabs [data-tab=thread]').click();
+  clickAction('Change model');
+  await tick();
+  check(!$('#actContent').textContent.includes('wrong-provider'), 'no provider switching');
+  clickAction('Quick');
+  check($('#actContent').textContent.includes('run is active'), 'model review warns about active run');
+  t.modelSelection.model = 'changed-elsewhere';
+  clickAction('Confirm');
+  await tick();
+  check(sent.length === beforeModel, 'stale model not overwritten');
+  t.activeRunId = null;
+  key(406);
+  await tick();
+  $('#actTabs [data-tab=thread]').click();
+  clickAction('Change model');
+  await tick();
+  clickAction('Quick');
+  clickAction('Confirm');
+  await tick();
+  const changed = sent.at(-1).command;
+  check(changed.type === 'thread.model-selection.set' && changed.threadId === t.id &&
+    changed.modelSelection.instanceId === 'provider' && changed.modelSelection.model === 'fast' &&
+    !changed.modelSelection.options.length, 'change only the selected model');
+  catalog = Array.from({length:809}, (_,n) => ({slug:'vendor/model-' + String(n).padStart(3,'0')}));
+  key(406);
+  await tick();
+  $('#actTabs [data-tab=thread]').click();
+  key(13);
+  await tick();
+  check(document.activeElement.textContent.includes('…') && $('#actContent button').parentElement.children.length <= 12,
+    'large catalogue opens on a bounded range');
+  key(13);
+  key(13);
+  check(document.activeElement.textContent === 'vendor/model-000', 'range navigation reaches model');
+  key(38);
+  key(13);
+  check(document.activeElement.textContent.includes('…'), 'range back');
+  key(27);
   allowed = false;
   key(406);
   await tick();
+  checkGuide('#actKeys', 'Open', 'Close');
   check(
     [...document.querySelectorAll('#actContent button')].every((b) => b.disabled),
     'read-only lock',
   );
+  $('#actTabs [data-tab=thread]').click();
+  check(!$('#actContent').textContent.includes('Change model'), 'model read only');
+  if (document.activeElement.tagName === 'TEXTAREA') key(27);
+  key(27);
+  t.subagents = [
+    {id:'worker', childThreadId:'child', status:'running', title:'Worker'},
+    {id:'hidden', status:'completed', title:'Summary only', result:'Report complete'},
+  ];
+  key(406);
+  await tick();
+  $('#actTabs [data-tab=runs]').click();
+  clickAction('Read  ·  Worker');
+  await tick();
+  checkGuide('#actKeys', 'Latest', 'Agents');
+  check(streams.has('child') && selected === t.id, 'read child outside shell without leaving parent');
+  streams.get('child')({sequence:2, event:{type:'message.updated',payload:{
+    id:'agent-row',role:'assistant',threadId:'child',text:'Updated child <strong>',createdAt:stamp(0),
+  }}});
+  await tick();
+  await tick();
+  check($('#actContent').textContent.includes('Updated child <strong>') && !$('#actContent strong'), 'child live text');
+  const block = [...document.querySelectorAll('.agentText')].find(el => el.textContent.includes('Updated child'));
+  streams.get('child')({sequence:3, event:{type:'message.updated',payload:{
+    id:'agent-row',role:'assistant',threadId:'child',text:'Final child reply',createdAt:stamp(0),
+  }}});
+  await tick();
+  await tick();
+  check(block.isConnected && block.textContent === 'Final child reply', 'child revisions preserve message nodes');
+  key(461);
+  check(!streams.has('child') && document.activeElement.textContent.includes('Worker'), 'back releases child');
+  clickAction('Summary');
+  check($('#actContent').textContent.includes('Report complete') && !streams.has('child'), 'unlinked summary');
+  key(37);
+  clickAction('Read  ·  Worker');
+  $('#actTabs [data-tab=thread]').click();
+  check(!streams.has('child'), 'leaving runs stops child subscription');
+  if (document.activeElement.tagName === 'TEXTAREA') key(27);
   key(27);
   check(!actions.open, 'back to list');
   document.body.textContent = 'PASS all actions';
@@ -491,6 +640,7 @@ async function exerciseMulti() {
   key(404);
   await tick();
   check(view === 'multi' && streams.size === 4 && multi.threadId === 't0', 'Green opens four panes');
+  checkGuide('footer', 'Pane', 'Focus', 'Choose', 'Back');
   const first = multi.threadId;
   key(39);
   const second = multi.threadId;
@@ -505,6 +655,11 @@ async function exerciseMulti() {
     peek.open && peek.dataset.mode === 'focus' && selected === second && calls === opened,
     'Focus reuses stream',
   );
+  checkGuide('#peekKeys', 'Multi-view', 'Follow');
+  key(39);
+  checkGuide('#peekKeys', 'OK / →', 'Focus', 'Stop');
+  key(13);
+  check(peek.dataset.mode === 'focus', 'Follow returns to Focus on the grid');
   streams.get(second)({
     sequence: 9,
     event: {
@@ -517,7 +672,12 @@ async function exerciseMulti() {
   check(!peek.open && streams.size === 4 && multi.threadId === second, 'Focus returns to pane');
   key(38);
   check(multi.editing && $('#lineup').scrollHeight <= $('#lineup').clientHeight, 'chooser fits');
+  check($('#paneMap .target').textContent === '2' && $('#paneMap').children.length === 4, 'active pane map');
+  check($('#paneOptions').scrollWidth <= $('#paneOptions').clientWidth, 'vertical scrolling only');
+  check($('#paneKeys').textContent.includes('Choose thread'), 'pane shortcuts');
+  checkGuide('#paneKeys', 'Pane', 'OK / →', 'Back / 0');
   key(39);
+  check($('#paneKeys').textContent.includes('Assign'), 'thread shortcuts');
   key(40);
   key(13);
   check(multi.threadId === first, 'assign specific thread');
@@ -525,8 +685,10 @@ async function exerciseMulti() {
   key(38);
   key(13);
   check(streams.size === 2, 'two streams');
+  check($('#paneMap').children.length === 2 && $('#paneKeys').textContent.includes('layout'), 'two-pane map');
   key(13);
   check(streams.size === 3, 'three streams');
+  check($('#paneMap').children.length === 3, 'three-pane map');
   key(461);
   Object.defineProperty(document, 'hidden', { value: true, configurable: true });
   document.dispatchEvent(new Event('visibilitychange'));
@@ -571,6 +733,8 @@ async function exerciseMulti() {
   threads = [];
   key(48);
   check(!multi.threadId && !streams.size, 'empty board');
+  checkGuide('footer', 'Choose');
+  check(!$('#keys').textContent.includes('Focus'), 'empty pane has no reader shortcut');
   key(13);
   check(multi.editing, 'empty slot opens chooser');
   key(461);

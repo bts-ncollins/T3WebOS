@@ -22,6 +22,7 @@ function showState() {
 }
 
 messages.addEventListener('scroll',updatePosition);
+panel.addEventListener('wheel', readerWheel, {passive:false});
 const expanded = new Map();
 const fullProjects = new Set();
 let cursor, navigation = [], lastLayout;
@@ -163,10 +164,13 @@ function draw() {
   }
   const index = navigation.findIndex(r => r.key === cursor);
   const row = navigation[index];
-  $('#keys').textContent = reading ? '↑ ↓   Scroll　　 OK   Latest　　 ←   Threads' :
-    !row ? '←   Dashboard' : row.more ? 'OK   Show all threads　　 ←   Project' :
-    row.id ? '↑ ↓   Browse　　 OK   Read　　 ←   Project　 Red   Dashboard' :
-    '↑ ↓   Browse　　 OK   ' + (row.expanded ? 'Collapse' : 'Expand') + ' project　 ←   Dashboard';
+  if (reading) screenKeys(['↑ ↓', 'Scroll'], ['OK / →', 'Latest'], ['← / Back', 'List']);
+  else if (!row) screenKeys(['← / Back', 'Dashboard']);
+  else screenKeys(['↑ ↓', 'Browse'],
+    row.parent ? ['OK / →', row.more ? 'Show all' : 'Read'] :
+      [row.expanded ? 'OK' : 'OK / →', row.expanded ? 'Collapse' : 'Expand'],
+    row.expanded && ['→', 'Threads'],
+    row.parent && ['←', 'Project'], [row.parent ? 'Back' : '← / Back', 'Dashboard']);
   const button = list.children[index];
   if (!picker.open && !actions.open && !reading && button && document.activeElement !== button) {
     button.focus({preventScroll:true});

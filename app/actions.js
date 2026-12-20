@@ -7,6 +7,7 @@ const actions = (() => {
     content = get('actContent'),
     status = get('actStatus');
   const triggers = document.querySelectorAll('.act');
+  let reader;
   let state,
     threadId,
     loadedSignal,
@@ -23,6 +24,7 @@ const actions = (() => {
     JSON.stringify([
       isSettled(t),
       t.activeRunId,
+      t.modelSelection,
       t.pendingRuntimeRequest?.id,
       t.hasActionableProposedPlan,
       t.pendingGuestMessageCount,
@@ -87,10 +89,29 @@ const actions = (() => {
     el.scrollIntoView({ block: 'nearest' });
   }
   function hint() {
-    status.textContent = writable()
-      ? '↑ ↓  Move      OK  Select      ←  Menu      Back  Close'
-      : 'Read only   ·   Open TV session to change access';
+    status.textContent = writable() ? '' : 'Read only   ·   Open TV session to change access';
   }
+  // Keep navigation visible even when a warning or validation error takes the status line.
+  function actionKeys() {
+    const el = document.activeElement;
+    const keys = (...items) => keyGuide('actKeys', ...items);
+    if (busy) return keys();
+    if (reader) return keys(['↑ ↓', 'Scroll'], ['OK', 'Latest'], ['← / Back', 'Agents'], ['Blue', 'Refresh']);
+    const close = ['Back', 'Close'];
+    const refresh = ['Blue', 'Refresh'];
+    if (el.tagName === 'TEXTAREA')
+      return keys(['↑', 'Prev at start'], ['↓', 'Next at end'], ['Back', 'Menu'], ['Blue', 'Reset']);
+    const select = el.tagName === 'BUTTON' && ['OK', 'Select'];
+    if (undo) {
+      const decision = el === content ? null : ['OK', el === content.lastElementChild ? 'Confirm' : 'Cancel'];
+      return keys(['↑ ↓', 'Review'], decision, ['← / Back', 'Go back'], ['Blue', 'Reset']);
+    }
+    if (tabs.contains(el))
+      return keys(['↑ ↓', 'Menu'], ['OK / →', 'Open'], ['← / Back', 'Close'], refresh);
+    if (el === get('actClose')) return keys(['↑', 'Menu'], ['OK / Back', 'Close']);
+    keys(['↑ ↓', el === content ? 'Scroll' : 'Move'], select, activeTab() && ['←', 'Menu'], close, refresh);
+  }
+  dialog.addEventListener('focusin', actionKeys);
   function context(t) {
     get('actContext').textContent = t
       ? (projects.get(t.projectId) || 'No project') + '   /   ' + (t.runtimeMode || 'T3 Code')
@@ -114,7 +135,7 @@ const actions = (() => {
       const tab = button(
         '',
         () => {
-          if (name !== page || undo || !content.children.length) show(name);
+          if (name !== page || undo || reader || !content.children.length) show(name);
           enterContent();
         },
         '',
@@ -135,6 +156,7 @@ const actions = (() => {
     else focus(el);
   }
   function show(name) {
+    stopReader();
     // Refresh on navigation so a change elsewhere doesn't erase a message draft.
     if ((name === 'review' || name === 'thread') && refreshRequests) return load(threadId, name);
     revision++;
@@ -151,6 +173,7 @@ const actions = (() => {
   }
 
   async function load(id, preferred) {
+    stopReader();
     const turn = ++revision;
     threadId = id;
     refreshRequests = false;
@@ -191,6 +214,7 @@ const actions = (() => {
   }
   function close() {
     if (busy) return;
+    stopReader();
     revision++;
     undo = state = null;
     content.replaceChildren();
@@ -199,6 +223,7 @@ const actions = (() => {
   }
   function back() {
     if (busy) return;
+    if (reader) return stopReader(true);
     if (undo) undo();
     else close();
   }
@@ -216,6 +241,7 @@ const actions = (() => {
       focus(previous);
     };
     content.replaceChildren();
+    status.textContent = '';
     heading('Check before sending', 'gold');
     note(title, 'actQuestion');
     note(detail, 'actDetail');
@@ -224,6 +250,7 @@ const actions = (() => {
       'Confirm   ·   ' + title,
       async () => {
         busy = true;
+        actionKeys();
         dialog.setAttribute('aria-busy', 'true');
         status.textContent = 'Waiting for T3…';
         try {
@@ -234,7 +261,7 @@ const actions = (() => {
           note(title, 'actQuestion');
           focus(button('Return to screen', close, 'mint'));
           button('Refresh actions', () => load(threadId));
-          status.textContent = 'Back   ·   Close';
+          status.textContent = '';
         } catch (error) {
           undo = null;
           content.replaceChildren();
@@ -247,6 +274,7 @@ const actions = (() => {
           tabs.replaceChildren();
           state = page = null;
           busy = false;
+          actionKeys();
           dialog.removeAttribute('aria-busy');
           if (document.hidden) close();
         }
@@ -697,8 +725,92 @@ const actions = (() => {
     }
   }
 
+  function stopReader(restore = false) {
+    if (!reader) return;
+    const { stop, saved, scroll, previous, frame } = reader;
+    reader = null;
+    stop?.();
+    clearTimeout(frame);
+    if (restore) {
+      context(state.thread);
+      content.replaceChildren(...saved);
+      content.scrollTop = scroll;
+      hint();
+      focus(previous);
+    }
+  }
+
+  function readAgent(agent, previous) {
+    const session = reader = { previous, saved: [...content.children], scroll: content.scrollTop };
+    content.replaceChildren();
+    get('actContext').textContent = 'Agent   /   ' + state.thread.title;
+    get('actTitle').textContent = agent.title || agent.driver || 'Sub-agent';
+    status.textContent = '';
+    content.focus({ preventScroll: true });
+    actionKeys();
+    const id = agent.childThreadId;
+    if (!id || id === threadId || agent.remoteChild) {
+      heading('Task summary', 'gold');
+      note(agent.remoteChild ? 'Open the remote environment in T3 to read this agent.' :
+        'T3 has not linked a conversation to this agent.');
+      if (agent.prompt) note(agent.prompt, 'actDetail');
+      if (typeof agent.result === 'string') note(agent.result, 'actDetail');
+      return;
+    }
+    const placeholder = note('Loading agent conversation…');
+    const activityLine = note('', 'actHint');
+    let blocks = [];
+    session.stop = subscribeConversation(id, (rows, activity) => {
+      session.rows = rows;
+      session.activity = activity;
+      session.frame ??= setTimeout(() => {
+        session.frame = null;
+        if (reader !== session) return;
+        const follow = content.scrollTop + content.clientHeight >= content.scrollHeight - 5;
+        const top = content.scrollTop;
+        // Most frames only revise the last message. Leave the other text in
+        // place so reading older replies doesn't rebuild the whole document.
+        if (blocks.length !== session.rows.length ||
+            blocks.some((block, i) => block.id !== session.rows[i].id)) {
+          content.replaceChildren(placeholder);
+          blocks = session.rows.map(row => ({
+            id: row.id,
+            label: heading('', row.role === 'user' ? 'lilac' : 'mint'),
+            body: note('', 'agentText'),
+          }));
+          content.append(activityLine);
+        }
+        placeholder.hidden = !!blocks.length;
+        if (!blocks.length) placeholder.textContent = 'No agent messages yet.';
+        session.rows.forEach((row, i) => {
+          const block = blocks[i];
+          if (block.message === row) return;
+          block.message = row;
+          block.label.textContent = row.role === 'user' ? 'Task' : row.streaming ? 'Agent · writing' : 'Agent';
+          block.body.textContent = row.text;
+        });
+        activityLine.hidden = !session.activity;
+        if (activityLine.textContent !== session.activity) activityLine.textContent = session.activity || '';
+        content.scrollTop = follow ? content.scrollHeight : top;
+      }, 40);
+    }, connection => {
+      if (reader !== session) return;
+      status.textContent = /403|404/.test(connection) ? 'Agent conversation unavailable. Check access in T3.' :
+        'Read only   ·   ' + connection;
+    });
+  }
+
   function runs() {
     const { active, agents, queue, latest } = state;
+    if (state.conversations.length) {
+      heading('Agent conversations', 'lilac');
+      for (const agent of state.conversations) {
+        const linked = agent.childThreadId && agent.childThreadId !== threadId && !agent.remoteChild;
+        const name = agent.title || agent.driver || 'Sub-agent';
+        button((linked ? 'Read' : 'Summary') + '  ·  ' + name + '  ·  ' + agent.status,
+          el => readAgent(agent, el), 'ice');
+      }
+    }
     heading(active ? 'Live   /   ' + active.status : 'No active run', 'mint');
     if (active) {
       simple(
@@ -811,8 +923,74 @@ const actions = (() => {
     }
   }
 
+  async function listModels(trigger, selection) {
+    const turn = revision;
+    if (trigger.getAttribute('aria-busy') === 'true') return;
+    trigger.setAttribute('aria-busy', 'true');
+    status.textContent = 'Loading models…';
+    try {
+      const { providers } = await operate({}, 'server.getConfig');
+      if (revision !== turn || !trigger.isConnected || busy) return;
+      const instanceId = selection.instanceId;
+      const provider = providers.find(p => p.instanceId === instanceId && p.enabled && p.installed);
+      const models = provider?.models.filter(m => m.slug && m.slug !== selection.model);
+      if (!models?.length) {
+        status.textContent = 'No other models available for this provider. Check T3 on your computer.';
+        return;
+      }
+      status.textContent = '';
+      const list = document.createElement('div');
+      const providerName = provider.displayName || provider.driver;
+      const warning = state.active
+        ? 'A run is active. The provider may apply this now or at the next turn.'
+        : 'Future messages in this thread will use the new model.';
+      function addModel(model) {
+        const choice = simple(model.name || model.slug, {
+          type: 'thread.model-selection.set',
+          modelSelection: { instanceId, model: model.slug, options: [] },
+        }, providerName + '\n' + selection.model + ' → ' + model.slug + '\n' +
+          warning + ' Model options will reset to defaults.', 'choice');
+        if (model.name && model.name !== model.slug) element('div', model.slug, 'choiceDescription', choice);
+        list.append(choice);
+      }
+      // A provider can list hundreds of models. Keep each remote traversal
+      // short and create controls only for the range currently being viewed.
+      function renderRange(items, parent, move = true) {
+        list.replaceChildren();
+        if (parent) button('Wider range', parent, 'lilac', list);
+        if (items.length <= 16) items.forEach(addModel);
+        else {
+          const step = Math.ceil(items.length / 12);
+          for (let i = 0; i < items.length; i += step) {
+            const group = items.slice(i, i + step);
+            const label = group[0].slug + '   …   ' + group.at(-1).slug;
+            button(label, () => renderRange(group, () => renderRange(items, parent)), 'ice', list);
+          }
+        }
+        if (move) focus(list.children[parent ? 1 : 0]);
+      }
+      renderRange(models.sort((a,b) => a.slug.localeCompare(b.slug)), null, false);
+      const focused = document.activeElement === trigger;
+      trigger.replaceWith(list);
+      if (focused) focus(list.firstChild);
+    } catch {
+      if (revision === turn && trigger.isConnected)
+        status.textContent = 'Could not load models. Select Change model to retry.';
+    } finally {
+      trigger.removeAttribute('aria-busy');
+    }
+  }
+
   function thread() {
     const t = state.thread;
+    const selection = t.modelSelection;
+    if (selection?.model) {
+      heading('Current model', 'mint');
+      note(selection.model, 'actQuestion');
+      if (writable() && selection.instanceId)
+        button('Change model', trigger => listModels(trigger, selection), 'mint');
+      else note('Model selection unavailable for this session.', 'actHint');
+    }
     heading('Organise', 'lilac');
     const toggle = (on, yes, no, extra = {}) =>
       simple(on ? no : yes, { type: 'thread.' + (on ? no : yes).toLowerCase(), ...extra }, t.title);
@@ -902,7 +1080,7 @@ const actions = (() => {
   function update(n) {
     waiting = n;
     for (const el of triggers)
-      el.textContent = (el.closest('footer') ? 'Blue · ' : '') + 'Actions' + (n ? '  ' + n : '');
+      el.querySelector('span').textContent = 'Actions' + (n ? ' ' + n : '');
     if (!dialog.open || busy) return;
     setBadge('inbox', n);
     if (page === 'inbox' && inboxSignal !== waitingIds()) {
@@ -918,7 +1096,7 @@ const actions = (() => {
       refreshRequests = true;
       setBadge('review', 0);
     }
-    if (undo) return;
+    if (undo || reader) return;
     if (!t || loadedSignal !== signalFor(t))
       status.textContent = 'Thread changed   ·   Press Blue to refresh';
   }
@@ -950,6 +1128,13 @@ const actions = (() => {
     }
     event.preventDefault();
     if (busy || (event.repeat && ![38, 40].includes(k))) return true;
+    if (reader) {
+      if ([461, 27, 37].includes(k)) back();
+      else if (k === 13) content.scrollTop = content.scrollHeight;
+      else if (k === 38 || k === 40) content.scrollTop += (k === 38 ? -1 : 1) * content.clientHeight * 0.65;
+      else if (k === 406) load(threadId, 'runs');
+      return true;
+    }
     if (k === 461 || k === 27) {
       if (el.tagName === 'TEXTAREA') focus(activeTab());
       else back();

@@ -1,0 +1,90 @@
+/* Keep direction hints together and colour buttons in LG remote order. */
+.guide,
+.guide > div,
+.guide > span,
+.guide > div > span,
+.guide button {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.guide, .guide > div {
+  gap: 1.1vw;
+}
+.guide button, .guide > span, .guide > div > span {
+  gap: 0.4vw;
+}
+.guide button {
+  background: transparent;
+  padding: 0.34vw 0;
+  font-weight: 700;
+  border-radius: 0.35vw;
+}
+.guide button:hover { text-decoration: underline }
+.guide kbd, #cancel kbd {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 1.8em;
+  padding: 0.06em 0.43em;
+  border: 0.08vw solid var(--edge, var(--wire));
+  border-radius: 0.38vw;
+  background: var(--shade2, var(--selected));
+  color: var(--text);
+  font: 850 0.95em/1.35 Nunito, sans-serif;
+}
+.guide kbd[data-key=Red] { background: #b5293f; color: white; border-color: #f6717b }
+.guide kbd[data-key=Green] { background: #09724e; color: white; border-color: #50cd97 }
+.guide kbd[data-key=Yellow], #cancel kbd { background: #ffcf4b; color: #221900; border-color: #ffd97a }
+.guide kbd[data-key=Blue] { background: #1c56ba; color: white; border-color: #599dff }
+footer.guide {
+  gap: 1vw;
+  font-size: 1.2vw;
+  color: var(--text);
+}
+#keys { margin-right: auto }
+/* Don't advertise shortcuts belonging to a screen behind the active sheet. */
+body:has(dialog[open]) footer,
+body:has(.modal[open]) #peekKeys { visibility: hidden }
+#pairKeys { color: var(--secondary); font-size: 1.25vw }
+.modalStatus.guide {
+  justify-content: space-between;
+  gap: 0.5vw;
+  font-size: 1.17vw;
+}
+#actStatus:empty, #actKeys:empty { display: none }
+#actStatus { color: var(--gold) }
+#peekKeys {
+  order: 1;
+  flex: none;
+  justify-content: space-between;
+  padding: 1.45vh 0;
+  border-top: 1px solid var(--wire);
+  color: var(--text);
+  font-size: 1.12vw;
+}
+#peekKeys > div { justify-content: space-between }
+#peek[data-mode=focus] #peekKeys { margin-inline: -1.1vw }
+#peek[data-mode=focus] #peekKeys button { gap: 0.3vw }
+#peek[data-mode=focus] #peekKeys,
+#peek[data-mode=focus] #peekKeys > div { gap: 0.65vw }
+#peek[data-mode=peek] #peekKeys {
+  flex-direction: column;
+  padding-bottom: 2.4vh;
+  margin-inline: -0.75vw;
+  gap: 0.35vw;
+}
+#peek[data-mode=peek] #peekKeys button { gap: 0.25vw }
+#peek[data-mode=peek] #peekKeys > div {
+  width: 100%;
+  gap: 0.4vw;
+}
+#peek[data-mode=follow] #peekKeys {
+  --text: #f1f5ff;
+  --wire: #344052;
+  --selected: #1b2434;
+  margin: 0 5vw;
+  font-size: 1.18vw;
+  padding: 0.7vh 0 2vh;
+}
+#peek[data-mode=follow] #readerNav button:focus { outline: none }

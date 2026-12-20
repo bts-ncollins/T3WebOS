@@ -6,8 +6,10 @@
   <title>T3 Code</title>
   <link rel="preload" href="Nunito.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="modals.css">
   <link rel="stylesheet" href="actions.css">
   <link rel="stylesheet" href="multi.css">
+  <link rel="stylesheet" href="remote.css">
 </head>
 <body>
   <header><strong><b aria-label="T3"></b> Code</strong><button id="home" hidden>On duty</button><button id="cityTab" hidden>Cityscape</button><button id="waterTab" hidden>Deep Water</button><button id="raceTab" hidden>Monaco</button><button id="catsTab" hidden>Cat Alley</button><button id="multiTab" hidden>Multi-view</button><button id="browse" hidden>Threads</button><span id="activity"></span><output id="status">Connecting</output></header>
@@ -17,6 +19,7 @@
     <p>Use a read-only code for viewing. An interactive code lets anyone using this TV send messages and approve commands.</p>
     <input required type="password" placeholder="One-time pairing code" aria-label="Pairing code" autocomplete="off">
     <button>Connect</button>
+    <p id="pairKeys" class="guide"></p>
     <p id="error"></p>
   </form>
   <div id="dashboard" hidden>
@@ -47,18 +50,22 @@
     <div id="entries"></div>
   </div>
   <div id="multi" aria-label="Multi-view" hidden></div>
-  <dialog id="lineup" aria-labelledby="lineupTitle">
-    <div id="lineupRail">
-      <div id="lineupTitle">Multi-view</div>
+  <dialog class="modal" id="lineup" aria-labelledby="lineupTitle">
+    <div class="modalRail" id="lineupRail">
+      <div class="modalBrand" id="lineupTitle">▦ &nbsp; Multi-view</div>
       <button id="paneCount"></button>
       <div id="paneTabs"></div>
       <button id="autoPanes">Reset to auto</button>
       <button id="lineupDone">✓ Done</button>
     </div>
-    <div id="lineupBody">
-      <div id="paneLabel"></div>
-      <div id="paneOptions"></div>
-      <div>↑ ↓ Browse　 OK Assign　 ← Panes　 Back Done</div>
+    <div class="modalPane" id="lineupBody">
+      <div>
+        <div id="paneMap" aria-hidden="true"></div>
+        <div class="modalContext" id="paneLabel"></div>
+        <div class="modalTitle">Choose a thread</div>
+      </div>
+      <div class="modalContent" id="paneOptions" role="group" aria-labelledby="paneLabel"></div>
+      <div class="modalStatus guide" id="paneKeys"></div>
     </div>
   </dialog>
   <main hidden>
@@ -72,30 +79,38 @@
       <output id="connection"></output>
       <button id="closePeek" aria-label="Close conversation">×</button>
     </div>
-    <div id="peekKeys">
-      <button id="backReader">← Close</button><span>↑ ↓ Scroll</span>
-      <button id="followPeek">OK Latest</button>
-      <button class="act">Actions</button>
-      <button id="fullThread">Threads</button>
-      <button id="expandReader">Focus →</button>
+    <div id="peekKeys" class="guide">
+      <div id="readerNav"></div>
+      <div id="readerShortcuts">
+        <button id="fullThread"><kbd>Red</kbd>Threads</button>
+        <button id="readerGreen"><kbd>Green</kbd><span></span></button>
+        <button id="readerTheme"><kbd>Yellow</kbd>Theme</button>
+        <button class="act"><kbd>Blue</kbd><span>Actions</span></button>
+      </div>
     </div>
     <div id="captions">
       <div class="captionHead">
         <span id="captionProject"></span><span id="captionTitle"></span>
         <span id="captionState"></span>
-        <button class="act">Actions</button><button id="captionRead">OK Peek</button><button id="captionStop">← Stop</button>
       </div>
       <div id="captionText" dir="auto"></div>
     </div>
   </dialog>
-  <footer hidden><span id="keys"></span><button class="act">Blue · Actions</button><button id="appearance" aria-haspopup="dialog">Theme</button></footer>
-  <dialog id="actions" aria-labelledby="actTitle">
-    <div id="actRail">
-      <div id="actBrand">✦ &nbsp;Actions</div>
+  <footer class="guide" hidden>
+    <div id="keys"></div>
+    <button id="multiKey"><kbd>0</kbd><span>Multi-view</span></button>
+    <button id="redKey"><kbd>Red</kbd><span>Threads</span></button>
+    <button id="greenKey"><kbd>Green</kbd><span></span></button>
+    <button id="appearance" aria-haspopup="dialog"><kbd>Yellow</kbd><span>Theme</span></button>
+    <button class="act"><kbd>Blue</kbd><span>Actions</span></button>
+  </footer>
+  <dialog class="modal" id="actions" aria-labelledby="actTitle">
+    <div class="modalRail" id="actRail">
+      <div class="modalBrand" id="actBrand">✦ &nbsp;Actions</div>
       <div id="actTabs"></div>
       <button id="actClose">← &nbsp; Back</button>
     </div>
-    <div id="actPane">
+    <div class="modalPane" id="actPane">
       <div id="actMast">
         <svg id="actArt" viewBox="0 0 156 74" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
           <path opacity=".25" stroke-dasharray="3 6" d="M4 56 C26 17 48 79 71 41 S132 4 152 39"/>
@@ -118,22 +133,34 @@
             <path stroke-width="5" d="M74 33h1m12 0h1m12 0h1"/>
           </g>
         </svg>
-        <div id="actContext"></div><div id="actTitle"></div>
+        <div class="modalContext" id="actContext"></div><div class="modalTitle" id="actTitle"></div>
       </div>
-      <div id="actContent" tabindex="-1"></div>
-      <div id="actStatus" role="status"></div>
+      <div class="modalContent" id="actContent" tabindex="-1"></div>
+      <div class="modalStatus" id="actStatus" role="status"></div>
+      <div class="modalStatus guide" id="actKeys"></div>
     </div>
   </dialog>
-  <dialog id="picker" aria-label="Appearance"><small>← → Theme</small>
-    <button data-theme="solar">Solar</button>
-    <button data-theme="aurora">Aurora</button>
-    <button data-theme="nebula">Nebula</button>
-    <button data-theme="lunar">Lunar</button>
-    <button id="mode"></button>
-    <button id="season" hidden>Christmas</button>
-    <button id="apply">OK · Save</button>
-    <button id="cancel">Cancel</button>
+  <dialog class="modal" id="picker" aria-labelledby="themeTitle">
+    <div class="modalRail">
+      <div class="modalBrand" id="themeTitle">✦ &nbsp; Theme</div>
+      <button id="mode"></button>
+      <button id="season" hidden></button>
+      <button id="apply">OK &nbsp; Save</button>
+      <button id="cancel"><kbd>Yellow</kbd> Cancel</button>
+    </div>
+    <div class="modalPane">
+      <div class="modalContext" id="themeContext"></div>
+      <div class="modalTitle" id="themeChoice"></div>
+      <div class="modalContent" id="palettes" role="group" aria-label="Colour themes">
+        <button data-theme="solar">Solar</button>
+        <button data-theme="aurora">Aurora</button>
+        <button data-theme="nebula">Nebula</button>
+        <button data-theme="lunar">Lunar</button>
+      </div>
+      <div class="modalStatus guide" id="themeKeys"></div>
+    </div>
   </dialog>
+  <script src="remote.js"></script>
   <script src="appearance.js"></script>
   <script src="client.js"></script>
   <script src="dashboard.js"></script>

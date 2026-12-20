@@ -449,6 +449,7 @@ function createMonaco(screenCanvas) {
       if (p.x < 333) x = -46;
       if (p.y < 420 && p.x > 845) y = 48;
       if (p.y < 260 && p.x < 800) y = 48;
+      c.targets = [p, { x: p.x + x, y: p.y + y }];
       line(new Path2D('M0 0L' + x + ' ' + y), c.color, 2);
       circle(x, y, 24, ink);
       circle(x, y, 21, c.color);
@@ -482,6 +483,7 @@ function createMonaco(screenCanvas) {
   }
   function pitStop(c) {
     const p = pit.point(c.lane);
+    c.targets = [p, { x: p.x + 75, y: p.y + 20 }];
     if (c.state === 'waiting') {
       local(p.x, p.y, p.angle, () => {
         line(new Path2D('M-36 -18H36V18H-36Z'), yellow, 2);
@@ -540,5 +542,19 @@ function createMonaco(screenCanvas) {
     }
     g.restore();
   }
-  return { paint, update };
+  function hit(x, y) {
+    // Undo the track's vertical crop and choose the nearest car or number.
+    let nearest = 46, id;
+    for (const car of cars) {
+      for (const p of car.targets || []) {
+        const distance = Math.hypot(x * 1600 - p.x, y * 790 + 110 - p.y);
+        if (distance < nearest) {
+          nearest = distance;
+          id = car.id;
+        }
+      }
+    }
+    return id;
+  }
+  return { paint, update, hit };
 }

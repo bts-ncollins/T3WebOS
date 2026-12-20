@@ -41,6 +41,7 @@ function refreshPeek(thread) {
     city.style.setProperty('--pan', -Math.max(0, focusLot - offset - 2) * 14 + 'vw');
   }
   if (peek.dataset.mode === 'follow') {
+    $('#readerGreen span').textContent = nextViewLabel(true);
     $('#captionProject').textContent = $('#project').textContent;
     $('#captionTitle').textContent = $('#title').textContent;
     updateCaption();
@@ -84,12 +85,18 @@ function setReaderMode(mode) {
   document.body.classList.toggle('subtitles', mode === 'follow');
   if (mode === 'peek') document.body.dataset.peek = view;
   else delete document.body.dataset.peek;
-  $('#backReader').textContent = view === 'multi' ? '← Multi-view' : mode === 'focus' ? '← Peek' : '← Close';
-  $('#expandReader').textContent = mode === 'focus' ? 'Follow →' : 'Focus →';
+  const captions = mode === 'follow';
+  const grid = view === 'multi';
+  const back = captions ? 'Stop' : grid ? 'Multi-view' : mode === 'focus' ? 'Peek' : 'Close';
+  const ok = captions ? (grid ? 'Focus' : 'Peek') : 'Latest';
+  keyGuide('readerNav', ['← / Back', back, backReader], !captions && ['↑ ↓', 'Scroll'],
+    [captions && grid ? 'OK / →' : 'OK', ok, () => peekKey(13)],
+    !(captions && grid) && ['→', mode === 'focus' ? 'Follow' : 'Focus', () => peekKey(39)]);
+  $('#readerGreen span').textContent = captions ? nextViewLabel(true) : 'To ' + nextViewLabel();
   if (!peek.open) return;
   draw();
   if (mode === 'follow') {
-    $('#captionRead').focus({ preventScroll: true });
+    $('#readerNav button:nth-child(2)').focus({ preventScroll: true });
     return;
   }
   messages.focus({ preventScroll: true });
@@ -144,7 +151,9 @@ function peekKey(key) {
       sceneId = selected;
       dutyId = selected;
       target = threads.find((t) => t.id === selected);
+      const fromGrid = view === 'multi';
       cycleView();
+      if (fromGrid && peek.open) setReaderMode('follow');
     } else if (key === 403) closePeek(true);
     else if ([27, 37, 461].includes(key)) closePeek();
     return;
@@ -177,8 +186,3 @@ peek.onclick = (event) => {
 };
 document.getElementById('closePeek').onclick = () => closePeek();
 document.getElementById('fullThread').onclick = () => closePeek(true);
-document.getElementById('followPeek').onclick = jumpToLatest;
-document.getElementById('backReader').onclick = backReader;
-document.getElementById('expandReader').onclick = () => peekKey(39);
-document.getElementById('captionRead').onclick = () => peekKey(13);
-document.getElementById('captionStop').onclick = () => closePeek();

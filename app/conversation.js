@@ -128,6 +128,16 @@ function scrollConversation(direction) {
   updatePosition();
 }
 
+// The message list already scrolls natively. Also accept the wheel over the
+// title and the reader margins, without hijacking a list or an overlay.
+function readerWheel(event) {
+  if (messages.contains(event.target) || !event.deltaY || event.ctrlKey) return;
+  event.preventDefault();
+  const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? messages.clientHeight : 1;
+  messages.scrollTop += event.deltaY * unit;
+  updatePosition();
+}
+
 latest.onclick = jumpToLatest;
 
 function renderMessages() {

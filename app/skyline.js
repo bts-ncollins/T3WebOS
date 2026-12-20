@@ -130,7 +130,8 @@ function showCity(open,running,waiting) {
     return button;
   }));
   $('#activity').textContent = lots.length ? 'Project '+(focusLot+1)+' of '+lots.length : '';
-  $('#keys').textContent = '← →   Project　 ↑ ↓   Thread　 OK   Peek　 Green   Deep Water';
+  screenKeys(lots.length > 1 && ['← →', 'Project'], items.length > 1 && ['↑ ↓', 'Thread'],
+    target && ['OK', 'Peek']);
   paintCity();
 }
 

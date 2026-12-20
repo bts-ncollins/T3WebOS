@@ -140,8 +140,10 @@ function createWater(c) {
       const y = 315 + drift * (112 + Math.sin(t * 0.8 + s.phase) * 31);
       const hue = [184, 267, 147][i];
       g.globalAlpha = (s.state ? 1 : 0.45) * (s.selected ? 1 : 1-s.zoom);
+      s.x = x + drift * 40 * Math.sin(t * 0.53 + s.phase);
+      s.y = y;
       jelly(
-        x + drift * 40 * Math.sin(t * 0.53 + s.phase),
+        s.x,
         y,
         139 + 10 * s.lift + (s.selected ? 25 * s.zoom : 0),
         hue + (29 - hue) * s.lift,
@@ -156,5 +158,8 @@ function createWater(c) {
     g.fillStyle = fade;
     g.fillRect(0, 570, 1600, 330);
   }
-  return { update, paint };
+  function hit(x, y) {
+    return swimmers.find(s => Math.hypot((x * 1600 - s.x) / 155, (y * 900 - s.y - 35) / 185) <= 1)?.id;
+  }
+  return { update, paint, hit };
 }

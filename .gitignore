@@ -9,3 +9,4 @@ server.local.txt
 .grok/
 skills-lock.json
 app/webOSTVjs-*/
+__pycache__/

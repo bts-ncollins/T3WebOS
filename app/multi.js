@@ -29,9 +29,7 @@ const multi = (() => {
     editor = get('lineup'),
     rail = get('paneTabs'),
     options = get('paneOptions');
-  const setup = element('button', '0   Choose threads', 'multiSetup');
-  setup.hidden = true;
-  get('keys').after(setup);
+  const setup = get('multiKey');
   const storage = 'multiView';
   let saved;
   try {
@@ -159,7 +157,7 @@ const multi = (() => {
   function setVisible(visible) {
     get('multiTab').setAttribute('aria-pressed', String(visible));
     if (board.hidden === !visible) return;
-    board.hidden = setup.hidden = !visible;
+    board.hidden = !visible;
     if (!visible) suspend();
   }
   function show(open) {
@@ -192,7 +190,8 @@ const multi = (() => {
     if (Number.isFinite(expiry)) timer = setTimeout(draw, Math.max(1, expiry - now + 1));
     const waiting = open.filter(needsInput).length;
     get('activity').textContent = size + ' panes   ·   ' + waiting + ' awaiting input';
-    get('keys').textContent = 'Arrows   Select      OK   Focus      ↑ at top   Choose      Green   On duty';
+    screenKeys(['Arrows', 'Pane'], ['OK', panes[cursor] ? 'Focus' : 'Choose'],
+      (size === 2 || cursor < 2) && ['↑', 'Choose'], ['Back', 'Return']);
     if (!peek.open && !actions.open && !picker.open && !editor.open)
       board.children[cursor]?.focus({ preventScroll: true });
   }
@@ -240,11 +239,25 @@ const multi = (() => {
   function pick(index) {
     editing = index;
     for (const [i, b] of [...rail.children].entries()) b.setAttribute('aria-pressed', String(i === index));
-    get('paneLabel').textContent = 'Pane ' + (index + 1) + '   /   Choose a thread';
+    get('paneLabel').textContent = 'Pane ' + (index + 1) + ' of ' + size;
+    const map = get('paneMap');
+    map.dataset.size = size;
+    map.replaceChildren(
+      ...Array.from({ length: size }, (_, i) => {
+        const cell = element('span', String(i + 1), i === index ? 'target' : '');
+        cell.dataset.slot = i;
+        return cell;
+      }),
+    );
     options.replaceChildren();
-    const add = (id, label, description) => {
-      const row = element('button', label);
-      row.append(element('span', description));
+    const add = (id, label, description, tag, state = '') => {
+      const row = element('button', label, 'choice');
+      if (tag) {
+        const badge = element('span', tag, 'paneTag');
+        badge.dataset.state = state;
+        row.prepend(badge);
+      }
+      row.append(element('span', description, 'choiceDescription'));
       row.setAttribute('aria-pressed', String(fixed[index] === id));
       row.onclick = () => {
         const old = fixed.indexOf(id);
@@ -256,18 +269,19 @@ const multi = (() => {
       };
       options.append(row);
     };
-    add(null, 'Follow activity', 'Auto   ·   Requests, live work, then recent results');
+    add(null, 'Follow activity', 'Requests, live work, then recent results', 'Auto');
     const available = threads
       .filter((t) => !t.archivedAt && !t.deletedAt)
       .sort((a, b) => rank(a) - rank(b) || Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
     for (const t of available) {
       const n = fixed.indexOf(t.id);
+      const state = stateOf(t);
       const tag =
         n >= 0 && n < size
           ? 'Pane ' + (n + 1)
-          : needsInput(t)
+          : state === 'waiting'
             ? 'Needs input'
-            : stateOf(t)
+            : state
               ? 'Live'
               : isSettled(t)
                 ? 'Settled'
@@ -275,7 +289,9 @@ const multi = (() => {
       add(
         t.id,
         t.title || 'Untitled',
-        (projects.get(t.projectId) || 'No project') + (tag ? '   ·   ' + tag : ''),
+        projects.get(t.projectId) || 'No project',
+        tag,
+        state,
       );
     }
     options.scrollTop = 0;
@@ -292,10 +308,9 @@ const multi = (() => {
     get('paneCount').textContent = 'Layout    ‹   ' + size + ' panes   ›';
     rail.replaceChildren();
     for (let i = 0; i < size; i++) {
-      const button = element(
-        'button',
-        '0' + (i + 1) + '   ' + (fixed[i] && panes[i]?.id === fixed[i] ? 'Fixed' : 'Auto'),
-      );
+      const button = element('button', fixed[i] && panes[i]?.id === fixed[i] ? 'Fixed' : 'Auto');
+      button.dataset.slot = i;
+      button.prepend(element('span', '0' + (i + 1), 'multiNumber'));
       button.append(element('span', panes[i]?.title || 'Waiting for activity'));
       button.onclick = () => {
         pick(i);
@@ -349,7 +364,17 @@ const multi = (() => {
     e.preventDefault();
     done();
   };
-  setup.onclick = configure;
+  editor.addEventListener('focusin', ({ target }) => {
+    const done = ['Back / 0', 'Done'];
+    if (options.contains(target))
+      keyGuide('paneKeys', ['↑ ↓', 'Browse'], ['OK', 'Assign'], ['←', 'Panes'], done);
+    else if (rail.contains(target))
+      keyGuide('paneKeys', ['↑ ↓', 'Pane'], ['OK / →', 'Choose thread'], done);
+    else if (target === get('paneCount'))
+      keyGuide('paneKeys', ['← →', 'Change layout'], ['OK', 'Cycle'], ['↓', 'Panes'], done);
+    else keyGuide('paneKeys', ['↑ ↓', 'Move'], ['OK', target.textContent.trim()], done);
+  });
+  setup.onclick = () => dashboard && view === 'multi' ? configure() : enter();
   get('lineupDone').onclick = done;
   get('paneCount').onclick = () => resize(1);
   get('autoPanes').onclick = () => {

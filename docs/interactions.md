@@ -38,7 +38,9 @@ The [projection reader](../app/interactions.js) joins runtime requests to turn i
 - **New thread** uses the project’s default model or the model of an available thread in that project. It starts in the project root with approval required. Projects without a known model need setup on the computer.
 - **TV session** shows the local access level. Forgetting a session removes the local token. Revoke old sessions separately in T3.
 
-Use desktop T3 for file uploads, provider sign-in, model and runtime permission configuration, workspace and Git operations, checkpoint rollback, forks, machine administration and standalone workflow management. TV messages and question answers are text only.
+**Thread** displays the current model. Interactive sessions can choose another model on the same provider using the T3 provider catalogue. **Run & queue** opens read-only agent conversations by child thread ID, including children omitted from the dashboard. Unlinked agents show a task summary where available.
+
+Use desktop T3 for file uploads, provider sign-in, provider switches, advanced model options and runtime permissions, workspace and Git operations, checkpoint rollback, forks, machine administration and standalone workflow management. TV messages and question answers are text only.
 
 ## Delivery and verification
 

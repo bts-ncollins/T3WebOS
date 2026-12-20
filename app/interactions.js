@@ -66,6 +66,23 @@ function interactionState(projection, shell) {
     .filter((r) => r.status === 'queued')
     .sort((a, b) => a.queuePosition - b.queuePosition)
     .map((r) => ({ ...r, message: messages.find((m) => m.id === r.userMessageId) }));
+  const conversations = new Map();
+  for (const item of all) {
+    if (item.type === 'subagent' && item.subagentId)
+      conversations.set(item.subagentId, { ...item, id: item.subagentId });
+  }
+  for (const agent of projection.subagents || []) {
+    const prior = conversations.get(agent.id);
+    conversations.set(agent.id, { ...prior, ...agent, childThreadId: agent.childThreadId || prior?.childThreadId });
+  }
+  const children = new Set([...conversations.values()].map(a => a.childThreadId));
+  for (const task of shell.pendingBackgroundTasks || []) {
+    if (task.kind === 'subagent' && task.childThreadId && !children.has(task.childThreadId)) {
+      children.add(task.childThreadId);
+      conversations.set(task.taskId, { id: task.taskId, childThreadId: task.childThreadId,
+        remoteChild: task.remoteChild, title: task.description, status: 'pending' });
+    }
+  }
   const agents = (projection.subagents || []).filter(
     (a) => a.runId && ['running', 'pending', 'waiting'].includes(a.status),
   );
@@ -91,6 +108,9 @@ function interactionState(projection, shell) {
     active,
     queue,
     agents,
+    conversations: [...conversations.values()].sort((a,b) =>
+      Number(['running','pending','waiting'].includes(b.status)) - Number(['running','pending','waiting'].includes(a.status)) ||
+      String(b.startedAt || '').localeCompare(a.startedAt || '')),
     latest,
     plan:
       !settled && plan && shell.hasActionableProposedPlan
@@ -189,6 +209,7 @@ function actionVersion(s) {
     s.thread.title,
     s.thread.runtimeMode,
     s.thread.interactionMode,
+    s.thread.modelSelection,
     s.settled,
     s.thread.pinnedAt,
     s.thread.settledAt,

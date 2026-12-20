@@ -101,7 +101,9 @@ function showScene(open) {
       title: thread.title || 'Untitled',
       status: label + (age ? ' · ' + age + (!state ? ' ago' : '') : ''),
       state,
-      selected: thread.id === sceneId,
+      selected: thread.id === (peek.open ? selected : sceneId),
+      peeking: peek.open && peek.dataset.mode === 'peek',
+      color: state === 'waiting' ? pitColor : carColors[i],
       number: String(page * 3 + i + 1).padStart(2, '0'),
     };
   });
@@ -127,6 +129,7 @@ function showScene(open) {
   $('#entries').replaceChildren(
     ...visibleJobs.map((job) => {
       const b = element('button', '', job.state);
+      b.style.setProperty('--car', job.color);
       b.setAttribute('aria-current', String(job.selected));
       b.append(
         element('strong', (view === 'race' ? job.number + '  ' : '') + job.name),
@@ -138,7 +141,7 @@ function showScene(open) {
   );
   $('#keys').textContent =
     (pages > 1 ? page + 1 + '/' + pages + '　↑ ↓ Page　' : '') +
-    (current ? '← → Thread　OK Open　' : '') +
+    (current ? '← → Thread　OK ' + (view === 'race' ? 'Team Radio' : 'Peek') + '　' : '') +
     'Green ' +
     (view === 'race' ? 'On duty' : 'Monaco');
   if (!renderer) {
@@ -155,7 +158,7 @@ function showScene(open) {
 
 function openJob(id) {
   sceneId = id;
-  switchView(false, id);
+  openPeek(id);
 }
 
 function sceneKey(key) {

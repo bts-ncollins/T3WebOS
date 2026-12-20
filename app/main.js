@@ -10,54 +10,16 @@ function disconnect() {
 }
 
 function showState() {
-  $('#status').textContent = shellState === 'Live' && selected ? threadState || shellState : shellState;
-  $('#status').classList.toggle('live', $('#status').textContent === 'Live');
-}
-
-function renderMessages(follow) {
-  const oldTop = messages.scrollTop;
-  messages.replaceChildren();
-  for (const row of rows.slice(-30)) {
-    const block = document.createElement('div');
-    const label = document.createElement('small');
-    label.className = row.role;
-    label.textContent = row.role === 'user' ? 'You' : 'Agent' + (row.streaming ? ' · writing' : '');
-    if (row.createdAt) {
-      const time = document.createElement('time');
-      time.textContent = new Date(row.createdAt).toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit'});
-      label.append(time);
-    }
-    block.append(label, document.createTextNode(row.text));
-    messages.append(block);
+  const status = shellState === 'Live' && selected ? threadState || shellState : shellState;
+  if ($('#status').textContent === status && $('#connection').textContent === status) return;
+  for (const output of [$('#status'), $('#connection')]) {
+    output.textContent = status;
+    output.classList.toggle('live', status === 'Live');
   }
-  if (!messages.childElementCount) messages.textContent = 'No messages yet';
-  messages.scrollTop = follow ? messages.scrollHeight : oldTop;
+  updateCaption();
 }
 
-function choose(id) {
-  if (id === selected) return;
-  selected = id;
-  stopThread?.();
-  rows = [];
-  threadState = '';
-  showState();
-  messages.textContent = id ? 'Loading conversation…' : '';
-  if (!id) return;
-  stopThread = watch(id, data => {
-    const follow = !reading || messages.scrollTop + messages.clientHeight >= messages.scrollHeight - 5;
-    rows = data.projection.messages.filter(m => ['user','assistant'].includes(m.role) && m.text);
-    renderMessages(follow);
-  }, item => {
-    if (item.event?.type !== 'message.updated') return;
-    const row = item.event.payload;
-    if (!['assistant','user'].includes(row.role) || !row.text) return;
-    const index = rows.findIndex(m => m.id === row.id);
-    if (index >= 0) rows[index] = row;
-    else rows.push(row);
-    renderMessages(!reading || messages.scrollTop + messages.clientHeight >= messages.scrollHeight - 5);
-  }, state => { threadState = state; showState(); });
-}
-
+messages.addEventListener('scroll',updatePosition);
 const expanded = new Map();
 const fullProjects = new Set();
 let cursor, navigation = [], lastLayout;
@@ -136,6 +98,15 @@ function switchView(home, id) {
 }
 
 $('#browse').onclick = () => switchView(false);
+function showThreadHeading(current) {
+  $('#title').textContent = current ? current.title || 'Untitled' : 'No open threads';
+  $('#project').textContent = current ? projects.get(current.projectId) || 'No project' : '';
+  const state = current && stateOf(current);
+  $('#phase').className = state || '';
+  $('#phase').textContent = !current ? '' : state === 'waiting' ? 'Needs input' : state === 'running' ? 'Running' :
+    finishedStates.has(current.status) ? current.status[0].toUpperCase()+current.status.slice(1) : 'Idle';
+}
+
 function draw() {
   const open = threads.filter(t => !t.archivedAt && !t.deletedAt);
 
@@ -143,9 +114,11 @@ function draw() {
   const waiting = open.filter(t => stateOf(t) === 'waiting').length;
   showView();
   if (dashboard) {
-    if (view === 'city') return showCity(open,running,waiting);
-    if (view === 'duty') return showDashboard(open);
-    return showScene(open);
+    if (view === 'city') showCity(open,running,waiting);
+    else if (view === 'duty') showDashboard(open);
+    else showScene(open);
+    if (peek.open) refreshPeek(open.find(t => t.id === selected));
+    return;
   }
   const groups = groupThreads(open);
   const current = open.find(t => t.id === selected) || open[0];
@@ -157,11 +130,7 @@ function draw() {
   choose(current?.id);
   $('#count').textContent = groups.size;
   $('#activity').textContent = running + ' running   ·   ' + waiting + ' awaiting input';
-  $('#title').textContent = current ? current.title || 'Untitled' : 'No open threads';
-  $('#project').textContent = current ? projects.get(current.projectId) || 'No project' : '';
-  const state = current && stateOf(current);
-  $('#phase').className = state || '';
-  $('#phase').textContent = !current ? '' : state === 'waiting' ? 'Needs input' : state === 'running' ? 'Running' : 'Idle';
+  showThreadHeading(current);
   const next = [];
   for (const [key, items] of groups) {
     const first = items[0];
@@ -190,7 +159,7 @@ function draw() {
   }
   const index = navigation.findIndex(r => r.key === cursor);
   const row = navigation[index];
-  $('#keys').textContent = reading ? '↑ ↓   Scroll conversation　　 ←   Back to threads' :
+  $('#keys').textContent = reading ? '↑ ↓   Scroll　　 OK   Latest　　 ←   Threads' :
     !row ? '←   Dashboard' : row.more ? 'OK   Show all threads　　 ←   Project' :
     row.id ? '↑ ↓   Browse　　 OK   Read　　 ←   Project　 Red   Dashboard' :
     '↑ ↓   Browse　　 OK   ' + (row.expanded ? 'Collapse' : 'Expand') + ' project　 ←   Dashboard';
@@ -244,12 +213,18 @@ form.onsubmit = async event => {
 document.addEventListener('keydown', event => {
   if (!token) return;
   const key = event.keyCode;
+  if (peek.open && !picker.open && [13,27,37,38,39,40,461,403,404].includes(key)) {
+    event.preventDefault();
+    if (!event.repeat || key === 38 || key === 40) peekKey(key);
+    return;
+  }
   if (picker.open || key === 405 || key === 84) {
     event.preventDefault();
     if (!event.repeat) appearanceKey(key);
     return;
   }
   if (dashboard && key === 404) { event.preventDefault(); if (!event.repeat) cycleView(); return; }
+  if (dashboard && key === 403) { event.preventDefault(); if (!event.repeat) switchView(false); return; }
   if (key === 406 && confirm('Forget this TV session?')) return disconnect();
   if (dashboard) {
     if ([13,37,38,39,40].includes(key)) { event.preventDefault(); if (view==='city') cityKey(key); else if (view==='duty') dashboardKey(key); else sceneKey(key); }
@@ -260,10 +235,13 @@ document.addEventListener('keydown', event => {
   const row = navigation[index];
   if (!row && key===37) return switchView(true);
   if (!row) return;
-  if (reading && [37,461,27].includes(key)) { reading = false; draw(); }
+  if (reading && [13,39].includes(key)) jumpToLatest();
+  else if (reading && [37,461,27].includes(key)) { reading = false; draw(); }
   else if ([38,40].includes(key)) {
     const delta = key === 38 ? -1 : 1;
-    if (reading) messages.scrollTop += delta * messages.clientHeight * .65;
+    if (reading) {
+      scrollConversation(delta);
+    }
     else move(navigation[index + delta]);
   } else if (!reading && key === 37) {
     if (row.parent) move(navigation.find(r => r.key === row.parent));

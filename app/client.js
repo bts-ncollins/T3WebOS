@@ -61,6 +61,7 @@ function watch(threadId, snapshot, update, status) {
         : {omitIdleSubagents:true, omitOlderSettled:true};
       timer = setTimeout(() => ws.close(), 12000);
       ws.onopen = () => {
+        if (stopped) return ws.close();
         if (threadId) status('Live');
         clearTimeout(timer);
         ws.send(JSON.stringify({_tag:'Request', id:'1', tag, payload, headers:[]}));

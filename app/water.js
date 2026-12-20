@@ -110,7 +110,9 @@ function createWater(c) {
     swimmers = jobs.map((job, i) => {
       const before = swimmers.find((x) => x.id === job.id);
       const goal = job.state === 'waiting' ? 1 : 0;
-      return { ...job, goal, lift: still ? goal : (before?.lift ?? goal), phase: before?.phase ?? i * 2 };
+      const focus = job.peeking ? 1 : 0;
+      return { ...job, goal, lift: still ? goal : (before?.lift ?? goal), phase: before?.phase ?? i * 2,
+        focus, zoom: still ? focus : (before?.zoom ?? 0) };
     });
   }
   function paint(dt) {
@@ -130,16 +132,18 @@ function createWater(c) {
     }
 
     swimmers.forEach((s, i) => {
-      const x = 800 + (i - (swimmers.length - 1) / 2) * 505;
+      s.zoom += (s.focus - s.zoom) * (1 - Math.exp(-dt * 5));
+      const origin = 800 + (i - (swimmers.length - 1) / 2) * 505;
+      const x = s.selected ? origin + (456 - origin) * s.zoom : origin;
       s.lift += (s.goal - s.lift) * (1 - Math.exp(-dt * 3));
       const drift = 1 - s.lift;
       const y = 315 + drift * (112 + Math.sin(t * 0.8 + s.phase) * 31);
       const hue = [184, 267, 147][i];
-      g.globalAlpha = s.state ? 1 : 0.45;
+      g.globalAlpha = (s.state ? 1 : 0.45) * (s.selected ? 1 : 1-s.zoom);
       jelly(
         x + drift * 40 * Math.sin(t * 0.53 + s.phase),
         y,
-        139 + 10 * s.lift,
+        139 + 10 * s.lift + (s.selected ? 25 * s.zoom : 0),
         hue + (29 - hue) * s.lift,
         t * 0.78 + s.phase,
         0.2 * drift * Math.cos(s.phase + t * 0.32),

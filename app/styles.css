@@ -207,9 +207,140 @@ header { gap:1.65vw }
 #scene[data-view=race] #summary { top:4%; left:56%; width:38%; height:21%; white-space:normal; padding:4.2vw 1.2vw .5vw; font-size:1.65vw; line-height:1.2; background:#050910f5; border-left:.38vw solid var(--night); overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical }
 #scene[data-view=race]::before { top:6.5vh; left:57.6%; color:var(--night); font-size:1.3vw; letter-spacing:.05em; white-space:pre }
 #scene[data-view=race] #entries { left:auto; right:2%; width:48%; justify-content:flex-end; bottom:2% }
-#scene[data-view=race] #entries button { background:#050910ed; padding:.55vw; text-align:left; border-top:.23vw solid #ff5239 }
-#scene[data-view=race] #entries button:nth-child(2) { border-top-color:#4eecff }
-#scene[data-view=race] #entries button:nth-child(3) { border-top-color:#bc93ff }
-#scene[data-view=race] #entries button.waiting { border-top-color:#ffcb43 }
+#scene[data-view=race] #entries button { background:#050910ed; padding:.55vw; text-align:left; border-top:.23vw solid var(--car) }
 #scene[data-view=race] #entries strong { font:bold 1.35vw Arial,sans-serif }
 #scene[data-view=race] #entries span { font-size:1.17vw }
+
+article { position:relative }
+#progressLine { flex:none; margin-left:auto; font-size:1.18vw; color:var(--live) }
+#progressLine:not(:empty) + #phase { margin-left:.6vw }
+#progressLine:not(:empty) + #phase:not(.waiting) { display:none }
+#messages { overflow-anchor:none; min-height:0 }
+#messages .writing > span::after { content:""; display:inline-block; width:.35em; height:1em; vertical-align:-.1em; margin-left:.15em; background:var(--live) }
+#latest { position:absolute; right:5.6vw; bottom:3vh; background:var(--accent); color:var(--contrast); font-weight:bold; padding:.45vw 1vw; font-size:1.3vw; border-radius:1vw }
+
+/* Peek keeps the scene running while the remote belongs to the reader. */
+#dashboard button[aria-current=true] { background:var(--selected); box-shadow:inset .28vw 0 var(--accent) }
+#dashboard .result[aria-current=true] { padding-left:1vw }
+#peek {
+  position:fixed; inset:0 0 0 auto; margin:0; width:43vw; height:100vh; max-height:none;
+  background:var(--ground); color:var(--text); border:0; border-left:1px solid var(--wire);
+  padding:0 3vw 0 2.2vw; overflow:hidden; box-shadow:-2vw 0 6vw #0005;
+}
+#peek[open] { display:flex; flex-direction:column }
+#peek::backdrop { background:rgba(0,0,0,.28) }
+#peek article { padding:2.6vh 0 0; width:100%; min-height:0; flex:1 }
+#peek h1 { font-size:1.87vw; margin:.7vw 0 1.1vw }
+#peek #messages { outline:none; padding:1.25vw .75vw 2vh 0; font-size:1.47vw }
+#peek #latest { right:1vw; bottom:1vh }
+.broadcast, #peekKeys { display:flex; align-items:center; gap:1vw; flex:none }
+.broadcast { height:12vh; padding-top:1.5vh; border-bottom:.15vw solid var(--accent); color:var(--accent) }
+#channel { font-size:1.6vw; letter-spacing:.01em; white-space:nowrap }
+#connection { color:var(--secondary); font-size:1.1vw; text-align:right; line-height:1.1 }
+#connection.live { color:var(--live) }
+#closePeek, #peekKeys button { background:transparent; padding:.6vw .15vw; color:var(--text) }
+#closePeek { font-size:2.3vw; line-height:1; padding:.4vw .6vw }
+#peekKeys { justify-content:space-between; border-top:1px solid var(--wire); height:10vh; padding-bottom:1vh; font-size:1.2vw; color:var(--secondary) }
+#peekKeys #expandReader { color:var(--accent); font-weight:bold }
+#fullThread::before { content:""; display:inline-block; width:.85vw; height:.48vw; background:#f45151; margin-right:.4vw; border-radius:.1vw }
+#peek button:hover { outline:.13vw solid var(--accent) }
+#carNumber, #signal { display:none }
+#peek[data-view=race] .broadcast {
+  background:#0b1019; color:white; border-color:var(--car); padding:1.5vh 3vw 0 2.2vw;
+  margin:0 -3vw 0 -2.2vw; border-bottom-width:.25vw;
+}
+#peek[data-view=race] #channel { font:italic 900 1.68vw Arial,sans-serif; text-transform:uppercase; letter-spacing:-.04em }
+#peek[data-view=race] #closePeek { color:white }
+#peek[data-view=race] #connection { color:#dae2ee }
+#peek[data-view=race] #connection.live::before { color:#7eedbd }
+#peek[data-view=race] #carNumber:not(:empty) {
+  display:block; font:italic 900 2.15vw Arial,sans-serif; letter-spacing:-.05em;
+  background:var(--car); color:#070a10; padding:.15vw 1.1vw .15vw .7vw;
+  clip-path:polygon(0 0,100% 0,83% 100%,0 100%);
+}
+#peek[data-view=race] #signal { display:flex; align-items:center; gap:.18vw; height:2.25vw; flex-shrink:0 }
+#signal i { width:.23vw; border-radius:.2vw; background:var(--car); transform:scaleY(.45) }
+body[data-peek] :is(footer, #activity, #status, #browse) { visibility:hidden }
+body[data-peek] header button:not([aria-pressed=true]) { display:none }
+body[data-peek] #dashboard:not(.showFinished) #recent,
+body[data-peek] #dashboard.showFinished #now { display:none }
+body[data-peek] #dashboard.showFinished #recent { border:0 }
+body[data-peek] #dashboard { grid-template-columns:57% 43% }
+body[data-peek] #city :is(canvas,#districts) { transform:translateX(var(--pan)) }
+body[data-peek] #spotlight { width:49vw }
+body[data-peek] #totals { visibility:hidden }
+body[data-peek] #scene #summary { display:none }
+body[data-peek] #scene #entries { left:3vw; width:51vw; bottom:2%; justify-content:center }
+body[data-peek] #scene #entries button { flex:1 }
+body[data-peek=water] #scene #entries button:not([aria-current=true]) { display:none }
+body[data-peek=race] #scene canvas { width:57%; height:70%; top:10% }
+body[data-peek=race] #scene::before { content:"CIRCUIT DE MONACO"; top:3.5%; left:3vw; color:#fff; letter-spacing:.16em }
+body[data-peek=race] #scene #entries button[aria-current=true] { background:#202937; border-bottom-color:var(--car) }
+@keyframes peekIn { from { transform:translateX(100%) } }
+#peek[data-mode=focus] {
+  inset:5vh 12vw; width:76vw; height:90vh; padding:0 3vw;
+  border:1px solid var(--wire); border-radius:1.15vw; box-shadow:0 2vh 6vw #0009;
+}
+#peek[data-mode=focus]::backdrop { background:#0009; backdrop-filter:blur(.48vw) }
+#peek[data-mode=focus] .broadcast { height:9vh; padding-top:0 }
+#peek[data-mode=focus][data-view=race] .broadcast { margin-left:-3vw; padding-left:3vw }
+#peek[data-mode=focus] #channel::after {
+  content:"FOCUS"; margin-left:1.2vw; font:normal 1.05vw monospace; letter-spacing:.18em; opacity:.8;
+}
+#peek[data-mode=focus] article { padding-top:2vh }
+#peek[data-mode=focus] h1 { font-size:2.1vw; margin:.35vw 0 .85vw }
+#peek[data-mode=focus] #messages { font-size:1.74vw; line-height:1.48; padding-right:2vw }
+#peek[data-mode=focus] section small { font-size:1.3vw }
+#peek[data-mode=focus] #peekKeys { height:8vh; padding-bottom:0; font-size:1.35vw }
+@keyframes radioWave { from { transform:scaleY(.18) } to { transform:scaleY(1) } }
+@media (prefers-reduced-motion:no-preference) {
+  #peek[open] { animation:peekIn .28s cubic-bezier(.2,.8,.3,1) }
+  #peek.transmitting #signal i { animation:radioWave .38s ease-in-out infinite alternate }
+  #scene[data-view=race] canvas { transition:height .36s ease, width .36s ease, top .36s ease }
+  #city canvas { transition:transform .36s ease, height 1.4s ease }
+  #districts { transition:transform .36s ease }
+}
+
+/* Follow leaves the artwork visible above a fixed three-line subtitle area. */
+#captions { display:none }
+#peek[data-mode=follow] {
+  inset:auto 0 0; width:100vw; max-width:none; height:31vh; padding:0;
+  border:0; box-shadow:none; background:linear-gradient(transparent,#000e 34%,#000 92%);
+  color:#f4f7fa; justify-content:flex-end; animation:none;
+}
+#peek[data-mode=follow]::backdrop { background:transparent }
+#peek[data-mode=follow] :is(article,.broadcast,#peekKeys) { display:none }
+#peek[data-mode=follow] #captions { display:block; padding:0 5vw 3.8vh }
+.captionHead { display:flex; align-items:center; gap:1.2vw; font-size:1.25vw; margin-bottom:1.25vh }
+#captionProject, #captionTitle { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0 }
+#captionProject { color:var(--night); font-weight:bold; max-width:24vw; flex-shrink:0 }
+#captionProject::before { content:""; display:inline-block; width:.67vw; height:.67vw; margin-right:.7vw; background:currentColor; border-radius:50% }
+#captionTitle { color:#dee4eb; border-left:.12vw solid #636872; padding-left:1.2vw }
+#captionState { margin-left:auto; color:var(--night-live); white-space:nowrap }
+#captionState.waiting { color:#ffcc61 }
+#captions button { background:none; padding:.25vw .5vw; font-size:1.14vw; color:#bcc6d2; white-space:nowrap; outline:none }
+#captions button:hover { color:white; text-decoration:underline }
+#captionText {
+  font-size:2.04vw; line-height:1.31; max-height:3.93em; overflow:hidden;
+  white-space:pre-line; overflow-wrap:anywhere; text-shadow:0 .1em .2em #000;
+}
+#captionText.onAir::after { content:""; display:inline-block; width:.3em; height:.9em; margin-left:.15em; vertical-align:-.07em; background:var(--night-live) }
+#peek[data-view=race] #captionProject { color:var(--car) }
+.subtitles :is(footer,#districts,#entries,#spotlight,#summary) { visibility:hidden }
+.subtitles #scene::before { display:none }
+.subtitles #city canvas { height:60%; bottom:20% }
+.subtitles #city { background:linear-gradient(var(--ground) 79%,#000 80%) }
+.subtitles #city #overview { padding-top:1.6vh }
+.subtitles #scene[data-view=race] canvas { height:84%; width:84%; left:8% }
+.subtitles #dashboard { height:64vh; overflow:hidden }
+.subtitles #dashboard :is(#crew,#log) { height:48vh }
+.subtitles .duty { height:16vh }
+.subtitles .result { height:9.6vh }
+.subtitles .result .jobMeta { margin-bottom:0 }
+.subtitles #dashboard :is(#now,#recent) { padding-top:1vh }
+.subtitles #dashboard :is(#historyPages,#paging) { display:none }
+.subtitles #scene[data-view=water] canvas { top:-6% }
+@media (prefers-reduced-motion:no-preference) {
+  #peek[data-mode=focus][open] { animation:focusIn .23s ease-out }
+}
+@keyframes focusIn { from { opacity:.3; transform:scale(.96) } }

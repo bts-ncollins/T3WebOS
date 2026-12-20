@@ -3,6 +3,7 @@ const windows = [1, 2, 4, 8, 12, 24];
 let hours = Number(localStorage.getItem('dashboardHours'));
 if (!windows.includes(hours)) hours = 4;
 let activePage = 0, recentPage = 0, activePages = 1, recentPages = 1;
+let dutyId, dutyActive = [], dutyRecent = [];
 const minute = 60000;
 const finishedStates = new Set(['completed','failed','cancelled','interrupted']);
 
@@ -79,7 +80,11 @@ function job(t, live, now) {
   const start = t.status==='queued' ? t.latestRunRequestedAt : t.latestRunStartedAt || t.latestRunRequestedAt;
   const time = elapsed(live ? start : t.latestRunCompletedAt, now);
   button.append(text,element('time',time+(live?'':' ago')));
-  button.onclick = () => switchView(false,t.id);
+  button.setAttribute('aria-current', String(t.id === dutyId));
+  button.onclick = () => {
+    dutyId = t.id;
+    openPeek(t.id);
+  };
   return button;
 }
 
@@ -100,6 +105,13 @@ function showDashboard(open) {
   recentPages = Math.max(1,Math.ceil(recent.length/5));
   activePage %= activePages;
   recentPage %= recentPages;
+  dutyActive = active;
+  dutyRecent = recent;
+  if (![...active,...recent].some(t => t.id === dutyId)) dutyId = (active[0] || recent[0])?.id;
+  const activeIndex = active.findIndex(t => t.id === dutyId);
+  const recentIndex = recent.findIndex(t => t.id === dutyId);
+  if (activeIndex >= 0) activePage = Math.floor(activeIndex / 3);
+  if (recentIndex >= 0) recentPage = Math.floor(recentIndex / 5);
   const waiting = active.filter(t=>t.pendingRuntimeRequest).length;
   $('#activity').textContent = (active.length-waiting)+' in progress   ·   '+waiting+' awaiting input';
   $('#activeCount').textContent = active.length;
@@ -113,6 +125,7 @@ function showDashboard(open) {
     const existing = crew.children[i];
     if (existing?.dataset.key === key) {
       const start = t.status==='queued' ? t.latestRunRequestedAt : t.latestRunStartedAt || t.latestRunRequestedAt;
+      existing.setAttribute('aria-current', String(t.id === dutyId));
       existing.querySelector('time').textContent = elapsed(start,now);
     } else {
       const node = job(t,true,now);
@@ -133,12 +146,13 @@ function showDashboard(open) {
   if (!recent.length) $('#log').append(element('div','No threads finished in this window.','rest'));
   pages('#paging',activePage,activePages,step=>turnPage(true,step));
   pages('#historyPages',recentPage,recentPages,step=>turnPage(false,step));
-  $('#keys').textContent = '← →   Hours　　 ↑ ↓   Pages　　 OK   Threads　 Green   Cityscape';
+  $('#keys').textContent = '← → Hours　 ↑ ↓ Thread　 OK ' + (dutyId ? 'Peek' : 'Threads') + '　 Green Cityscape';
 }
 
 function turnPage(live, step) {
   if (live) activePage=(activePage+step+activePages)%activePages;
   else recentPage=(recentPage+step+recentPages)%recentPages;
+  dutyId = live ? dutyActive[activePage*3]?.id : dutyRecent[recentPage*5]?.id;
   draw();
 }
 
@@ -146,15 +160,19 @@ function adjustHours(step) {
   hours = windows[(windows.indexOf(hours)+step+windows.length)%windows.length];
   localStorage.setItem('dashboardHours',String(hours));
   recentPage = 0;
+  if (dutyRecent.some(t => t.id === dutyId)) dutyId = undefined;
   draw();
 }
 
 function dashboardKey(key) {
-  if (key===13) return switchView(false);
+  if (key===13) return dutyId ? openPeek(dutyId) : switchView(false);
   if (key===37 || key===39) return adjustHours(key===37?-1:1);
   const step = key===38?-1:1;
-  activePage=(activePage+step+activePages)%activePages;
-  turnPage(false,step);
+  const all = [...dutyActive,...dutyRecent];
+  if (!all.length) return;
+  const i = all.findIndex(t => t.id === dutyId);
+  dutyId = all[(i + step + all.length) % all.length].id;
+  draw();
 }
 document.querySelector('#shorter').onclick=()=>adjustHours(-1);
 document.querySelector('#longer').onclick=()=>adjustHours(1);

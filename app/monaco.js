@@ -1,4 +1,7 @@
 'use strict';
+
+const pitColor = '#ffcb43';
+const carColors = ['#ff5239', '#4eecff', '#bc93ff'];
 // Adapted Monaco circuit geometry. See CIRCUIT-LICENSE.txt.
 function createMonaco(screenCanvas) {
   const staticLayer = document.createElement('canvas');
@@ -8,9 +11,7 @@ function createMonaco(screenCanvas) {
     seed = 711;
   const TAU = 2 * Math.PI,
     white = '#f5f7ef',
-    yellow = '#ffcb43',
-    red = '#ff5239',
-    aqua = '#4eecff',
+    yellow = pitColor,
     ink = '#070b10';
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   function rect(x, y, w, h, c) {
@@ -472,7 +473,7 @@ function createMonaco(screenCanvas) {
       return {
         ...job,
         stop,
-        color: staged ? yellow : [red, aqua, '#bc93ff'][i],
+        color: job.color,
         speed: 208 + i * 12,
         d: old?.d ?? track.len * (0.11 + i * 0.32),
         lane: staged ? stop : departing ? old.stop : still ? null : (old?.lane ?? null),

@@ -96,7 +96,7 @@ function wakeCity() {
   clearTimeout(idleTimer);
   document.body.classList.remove('ambient');
   if (!city.hidden) idleTimer = setTimeout(() => {
-    if (!city.hidden && !picker.open) document.body.classList.add('ambient');
+    if (!city.hidden && !picker.open && !peek.open) document.body.classList.add('ambient');
   },30000);
 }
 for (const event of ['keydown','pointermove','pointerdown','wheel']) {
@@ -130,20 +130,20 @@ function showCity(open,running,waiting) {
     return button;
   }));
   $('#activity').textContent = lots.length ? 'Project '+(focusLot+1)+' of '+lots.length : '';
-  $('#keys').textContent = '← →   Project　 ↑ ↓   Thread　 OK   Open　 Green   Deep Water';
+  $('#keys').textContent = '← →   Project　 ↑ ↓   Thread　 OK   Peek　 Green   Deep Water';
   paintCity();
 }
 
 function pickLot(index) {
   if (!lots[index]) return;
-  if (index===focusLot) return switchView(false,target.id);
+  if (index===focusLot) return openPeek(target.id);
   target = lots[index][1][0];
   draw();
 }
 
 function cityKey(key) {
   if (!target) return;
-  if (key===13) return switchView(false,target.id);
+  if (key===13) return openPeek(target.id);
   if (key===37 || key===39) {
     if (lots.length>1) pickLot((focusLot+(key===37?-1:1)+lots.length)%lots.length);
   } else {

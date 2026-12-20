@@ -1,6 +1,10 @@
 # T3WebOS
 
-Follow [T3 Code](https://github.com/pingdotgg/t3code) agents from the sofa on an LG webOS TV. See who’s still working, which thread needs an answer and what finished while you were away.
+Follow [T3 Code](https://github.com/pingdotgg/t3code) agents from the sofa on an LG webOS TV. See who’s working, which threads need an answer and what finished while you were away. Read replies as they arrive, or leave one conversation running as subtitles.
+
+![Follow shows the latest reply as subtitles over Deep Water](docs/follow.png)
+
+Select a thread on any dashboard. Press **OK** for Peek, **Right** for Focus, then **Right** again for Follow. Press **Red** from any of these views to open the same conversation in Threads.
 
 ## Four ways to monitor a project
 
@@ -22,6 +26,20 @@ Press **Green** to cycle through dashboards. The TV remembers where you left off
 
 Both views show up to three threads per page. When work stops, they show the latest results within the time window chosen in On duty. The animated scenes retain their night colours in light mode.
 
+## Three ways to read a live conversation
+
+**Peek** slides a reader in from the right while the dashboard keeps moving. Press **Left** to dismiss it. On Deep Water, the selected jellyfish drifts into the space beside the reader.
+
+In Monaco, **Team Radio** matches the car’s number and colour. The signal bars animate while the agent writes. A car in the pits turns the header amber. The conversation stays open when the run finishes.
+
+![Team Radio beside the Monaco circuit, following car 02](docs/team-radio.png)
+
+**Focus** gives longer replies a wider, centred reader with larger text and a dimmed dashboard behind it. Scroll up to pause automatic scrolling. New text keeps arriving while you read. Press **OK** to catch up.
+
+![A live reply in Focus with the Aurora theme](docs/focus.png)
+
+**Follow** shows the last three lines of the latest message over the dashboard. Press **Green** to change the scenery while staying on the same thread. The final reply stays visible when the run finishes. Press **OK** to reopen Peek or **Back** to stop following.
+
 ## Threads on the TV
 
 **Threads** groups conversations by project. Move through the list to see the latest 30 messages on the right, with new replies streaming in as they arrive.
@@ -41,21 +59,34 @@ Solar with a pure black background is the default. Light mode gives each palette
 | Screen | Button | Action |
 | --- | --- | --- |
 | Dashboard | Green | Cycle On duty, Cityscape, Deep Water and Monaco |
+| Dashboard | Red | Open Threads |
+| Dashboard | OK | Peek at the selected thread |
 | Deep Water / Monaco | Left / Right | Select a thread |
 | Deep Water / Monaco | Up / Down | Change page |
-| Deep Water / Monaco | OK | Open the selected thread |
+| Cityscape | Left / Right | Select a project |
+| Cityscape | Up / Down | Select a thread in the project |
 | On duty | Left / Right | Change the time window |
-| On duty | Up / Down | Page through activity |
-| On duty | OK | Open Threads |
+| On duty | Up / Down | Select active and finished threads across pages |
+| Peek / Focus | Up / Down | Scroll through the conversation |
+| Peek / Focus | OK | Resume following the latest reply |
+| Peek | Left / Back | Close Peek |
+| Peek | Right | Expand into Focus |
+| Focus | Left / Back | Return to Peek |
+| Focus | Right | Start Follow |
+| Follow | Green | Cycle dashboards while following the same thread |
+| Follow | OK / Right | Open Peek / Focus |
+| Follow | Left / Back | Stop following |
+| Peek / Focus / Follow | Red | Open the current thread in Threads |
 | Threads | Up / Down | Browse projects and preview conversations |
 | Project heading | OK | Expand or collapse |
 | Thread | OK / Right | Move into the conversation |
-| Conversation | Up / Down | Scroll through replies |
+| Conversation | Up / Down | Scroll through replies. Moving up pauses automatic scrolling |
+| Conversation | OK / Right | Jump to the newest text and resume following |
 | Conversation | Left | Return to the thread list |
 | Thread list | Red | Return to Dashboard |
 | Any view | Blue | Forget the TV session after confirmation |
 
-With the Magic Remote pointer, select any dashboard entry to open that thread directly.
+With the Magic Remote pointer, click a thread entry or the selected Cityscape building to open Peek. Use the buttons along the bottom to change modes. Click outside the reader to dismiss it.
 
 ## Build and install
 
@@ -82,7 +113,7 @@ The build sets the client address and the allowed network origins together. Git 
 ### 2. Install on the TV
 
 ```powershell
-ares-install -d myTV dist/com.example.t3webos_0.2.4_all.ipk
+ares-install -d myTV dist/com.example.t3webos_0.3.3_all.ipk
 ares-launch -d myTV com.example.t3webos
 ares-inspect -d myTV com.example.t3webos
 ```
@@ -100,7 +131,11 @@ The helper requests a single-use credential scoped to `orchestration:read` and s
 
 ## Current status
 
-Phase 2 (0.2.4) includes four dashboards, project navigation and theme selection. Pairing, streaming and session persistence were tested on an LG C4 with the earlier viewer. The dashboard and grouped thread view have been tested locally and still need a hardware pass.
+Phase 3 (0.3.3) includes read-only streaming in Threads, Peek, Focus and Follow. All four views share a single subscription to the selected thread. The reader updates replies in place, shows short activity labels while tools run and refreshes the conversation on reconnect.
+
+Version 0.3.3 was installed and launched on an LG C4. The TV retained its pairing and connected to the live thread feed. Navigation, scrolling and switching conversation modes were tested in desktop Chromium with sample data.
+
+Run `node --test tests/conversation.test.mjs tests/peek.test.mjs` for the conversation and dashboard checks. The dashboard check uses sample data and looks for Chrome in the standard Windows installation folder. Set `CHROME_PATH` to use another Chromium executable.
 
 The dashboard uses T3’s live thread feed. Archived threads, idle subagents and older settled threads can be absent. A thread that starts another run moves back to active work. Use T3 Code on your computer to reply or approve actions.
 

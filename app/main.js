@@ -1,11 +1,13 @@
 'use strict';
 const $ = selector => document.querySelector(selector);
 const list = $('#list'), messages = $('#messages'), form = $('form');
+const projectModels = new Map();
 let threads = [], projects = new Map(), selected, reading = false, rows = [];
 let stopShell, stopThread, shellState = 'Connecting', threadState = '', refreshTimer;
 
 function disconnect() {
   localStorage.removeItem(sessionKey);
+  localStorage.removeItem(operateKey);
   location.reload();
 }
 
@@ -23,7 +25,7 @@ messages.addEventListener('scroll',updatePosition);
 const expanded = new Map();
 const fullProjects = new Set();
 let cursor, navigation = [], lastLayout;
-const stateOf = t => t.pendingRuntimeRequest ? 'waiting' : (t.activeRunId || t.activityRunStatus === 'running' || t.status === 'running' || t.status === 'queued') ? 'running' : '';
+const stateOf = t => needsInput(t) ? 'waiting' : (t.activeRunId || t.activityRunStatus === 'running' || t.status === 'running' || t.status === 'queued') ? 'running' : '';
 const rank = t => ({waiting:0, running:1})[stateOf(t)] ?? (t.pinnedAt ? 2 : 3);
 const groupKey = t => 'project:' + (t.projectId || '');
 const threadKey = t => 'thread:' + t.id;
@@ -112,6 +114,7 @@ function draw() {
 
   const running = open.filter(t => stateOf(t) === 'running').length;
   const waiting = open.filter(t => stateOf(t) === 'waiting').length;
+  actions.update(waiting);
   showView();
   if (dashboard) {
     if (view === 'city') showCity(open,running,waiting);
@@ -164,13 +167,15 @@ function draw() {
     row.id ? '↑ ↓   Browse　　 OK   Read　　 ←   Project　 Red   Dashboard' :
     '↑ ↓   Browse　　 OK   ' + (row.expanded ? 'Collapse' : 'Expand') + ' project　 ←   Dashboard';
   const button = list.children[index];
-  if (!picker.open && !reading && button && document.activeElement !== button) {
+  if (!picker.open && !actions.open && !reading && button && document.activeElement !== button) {
     button.focus({preventScroll:true});
     button.scrollIntoView({block:'nearest'});
   }
 }
 
 function snapshot(data) {
+  projectModels.clear();
+  for (const p of data.projects) projectModels.set(p.id,p.defaultModelSelection);
   projects = new Map(data.projects.map(p => [p.id, p.title]));
   threads = data.threads;
   draw();
@@ -181,13 +186,19 @@ function change(item) {
     // Later shell snapshots can contain only project metadata.
     const all = new Map(threads.map(t => [t.id, t]));
     for (const t of item.snapshot.threads) all.set(t.id, t);
-    for (const p of item.snapshot.projects) projects.set(p.id, p.title);
+    for (const p of item.snapshot.projects) {
+      projects.set(p.id, p.title);
+      projectModels.set(p.id,p.defaultModelSelection);
+    }
     threads = [...all.values()];
   } else if (item.kind === 'thread.updated') {
     threads = threads.filter(t => t.id !== item.thread.id);
     if (item.location !== 'archive') threads.push(item.thread);
   } else if (item.kind === 'thread.removed') threads = threads.filter(t => t.id !== item.threadId);
-  else if (item.kind === 'project.updated') projects.set(item.project.id, item.project.title);
+  else if (item.kind === 'project.updated') {
+    projects.set(item.project.id, item.project.title);
+    projectModels.set(item.project.id,item.project.defaultModelSelection);
+  }
   else return;
   if (!refreshTimer) refreshTimer = setTimeout(() => { refreshTimer = null; draw(); }, 350);
 }
@@ -213,6 +224,7 @@ form.onsubmit = async event => {
 document.addEventListener('keydown', event => {
   if (!token) return;
   const key = event.keyCode;
+  if (!picker.open && actions.key(event)) return;
   if (peek.open && !picker.open && [13,27,37,38,39,40,461,403,404].includes(key)) {
     event.preventDefault();
     if (!event.repeat || key === 38 || key === 40) peekKey(key);
@@ -225,7 +237,6 @@ document.addEventListener('keydown', event => {
   }
   if (dashboard && key === 404) { event.preventDefault(); if (!event.repeat) cycleView(); return; }
   if (dashboard && key === 403) { event.preventDefault(); if (!event.repeat) switchView(false); return; }
-  if (key === 406 && confirm('Forget this TV session?')) return disconnect();
   if (dashboard) {
     if ([13,37,38,39,40].includes(key)) { event.preventDefault(); if (view==='city') cityKey(key); else if (view==='duty') dashboardKey(key); else sceneKey(key); }
     return;

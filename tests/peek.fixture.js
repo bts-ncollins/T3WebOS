@@ -65,7 +65,13 @@ const flush = () => {
 const wait = () => new Promise((resolve) => setTimeout(resolve, 50));
 setTimeout(async () => {
   try {
-    for (const v of ['duty', 'city', 'water', 'race']) {
+    const fonts = await document.fonts.load('400 24px Nunito');
+    check(fonts.length && fonts[0].status === 'loaded', 'local rounded font');
+    check(getComputedStyle(messages).fontFamily.startsWith('Nunito'), 'reader typeface');
+    key(405);
+    check(seasonButton.hidden, 'season only in Cat Alley');
+    key(405);
+    for (const v of views) {
       if (v === 'race') sceneId = 't0';
       changeView(v);
       key(v === 'duty' ? 40 : 39);
@@ -161,7 +167,7 @@ setTimeout(async () => {
         view !== v && selected === id && subscriptions === calls && peek.dataset.mode === 'follow',
         v + ' pin',
       );
-      for (let n = 0; n < 3; n++) key(404);
+      for (let n = 1; n < views.length; n++) key(404);
       key(13);
       check(peek.dataset.mode === 'peek' && selected === id && atBottom(), v + ' reopen');
       key(13);
@@ -206,6 +212,70 @@ setTimeout(async () => {
     threads = threads.filter((t) => t.id !== selected);
     draw();
     check(!peek.open && subscriptions === stops, 'removed');
+    // Cat Alley has its own fixed 30-minute window, even with On duty set to a day.
+    hours = 24;
+    const activeCat = { id: 'a', status: 'running', latestRunStartedAt: stamp(10) };
+    const waitingCat = { id: 'b', status: 'running', pendingRuntimeRequest: true };
+    const recentCat = { id: 'c', status: 'completed', latestRunCompletedAt: stamp(29) };
+    threads = [
+      activeCat,
+      waitingCat,
+      recentCat,
+      { id: 'old', status: 'completed', latestRunCompletedAt: stamp(31) },
+      { id: 'idle', status: 'idle' },
+      { id: 'closed', status: 'running', archivedAt: stamp(1) },
+    ];
+    changeView('cats');
+    const currentCat = sceneId;
+    const alley = renderer;
+    key(405);
+    check(!seasonButton.hidden && !christmas, 'classic by default');
+    key(404);
+    check(
+      christmas && getComputedStyle(surface).backgroundImage.includes('alley-christmas.png'),
+      'winter preview',
+    );
+    check(picker.scrollWidth <= picker.clientWidth, 'season menu fits');
+    key(461);
+    check(!christmas && getComputedStyle(surface).backgroundImage.includes('alley.png'), 'restore classic');
+    key(405);
+    seasonButton.click();
+    key(13);
+    check(localStorage.getItem('appearance').endsWith('/christmas'), 'save Christmas');
+    check(sceneId === currentCat && renderer === alley, 'keep the same cat and animation');
+    key(405);
+    key(404);
+    key(13);
+    check(!christmas && localStorage.getItem('appearance').endsWith('/classic'), 'save classic');
+    check(visibleJobs.length === 3 && visibleJobs.map((j) => j.id).join('') === 'bac', 'alley filter');
+    check(visibleJobs[0].cat.name === 'Aristotle' && visibleJobs[1].cat.name === 'Primrose', 'named cats');
+    check(renderer.hit(257 / 1600, 270 / 720) === 'b', 'cat pointer');
+    renderer.update(visibleJobs, false);
+    for (let i = 0; i < 55; i++) renderer.paint(0.1);
+    check(renderer.hit(257 / 1600, 270 / 720) !== 'b', 'left the wall');
+    activeCat.status = 'completed';
+    activeCat.latestRunCompletedAt = stamp(0);
+    draw();
+    check(!visibleJobs[1].state && visibleJobs[1].cat.name === 'Primrose', 'nap');
+    activeCat.status = 'running';
+    recentCat.latestRunCompletedAt = stamp(31);
+    draw();
+    check(
+      visibleJobs.length === 2 &&
+        visibleJobs[1].state === 'running' &&
+        visibleJobs[1].cat.name === 'Primrose',
+      'wake and expire',
+    );
+    threads.push(...Array.from({ length: 5 }, (_, i) => ({ id: 'other' + i, status: 'running' })));
+    draw();
+    check(visibleJobs.length === 6, 'full street');
+    key(40);
+    check(visibleJobs.length === 1 && visibleJobs[0].number === '07', 'next street');
+    key(38);
+    check(visibleJobs[0].cat.name === 'Aristotle', 'return to street');
+    threads = [];
+    draw();
+    check(!visibleJobs.length && !sceneId, 'empty alley');
     document.body.textContent = 'PASS all dashboards';
   } catch (e) {
     document.body.textContent = 'FAIL ' + e.message;

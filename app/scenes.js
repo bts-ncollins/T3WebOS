@@ -1,6 +1,6 @@
 'use strict';
 
-const tabs = { duty: 'home', city: 'cityTab', water: 'waterTab', race: 'raceTab' };
+const tabs = { duty: 'home', city: 'cityTab', water: 'waterTab', race: 'raceTab', cats: 'catsTab' };
 const views = Object.keys(tabs);
 const storedView = localStorage.getItem('dashboardView');
 let view = views.includes(storedView) ? storedView : 'duty';
@@ -8,6 +8,7 @@ const scene = document.getElementById('scene');
 const surface = scene.querySelector('canvas');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let renderer,
+  catExpiry,
   frameId,
   lastFrame,
   candidates = [],
@@ -30,16 +31,18 @@ function cycleView() {
 }
 
 function showView() {
+  clearTimeout(catExpiry);
   for (const [name, id] of Object.entries(tabs)) {
     document.getElementById(id).setAttribute('aria-pressed', String(dashboard && view === name));
   }
   $('#browse').setAttribute('aria-pressed', String(!dashboard));
+  appearanceButton.textContent = dashboard && view === 'cats' ? 'Theme & season' : 'Theme';
   $('main').hidden = dashboard;
   $('#dashboard').hidden = !dashboard || view !== 'duty';
   const wasHidden = city.hidden;
   city.hidden = !dashboard || view !== 'city';
   if (wasHidden !== city.hidden) wakeCity();
-  scene.hidden = !dashboard || !['water', 'race'].includes(view);
+  scene.hidden = !dashboard || !['water', 'race', 'cats'].includes(view);
   if (scene.hidden || scene.dataset.view !== view) {
     cancelAnimationFrame(frameId);
     renderer = null;
@@ -70,17 +73,29 @@ reducedMotion.addEventListener('change', () => {
   }
 });
 
+const pageSize = () => (view === 'cats' ? 6 : 3);
 function showScene(open) {
   const now = Date.now();
-  const { active, recent } = dashboardData(open, now, hours);
-  const waiting = active.filter((t) => t.pendingRuntimeRequest).length;
-  candidates = active.length ? active : recent;
+  const alley = view === 'cats';
+  const size = pageSize();
+  const { active, recent } = dashboardData(open, now, alley ? 0.5 : hours);
+  if (alley && recent.length) {
+    const expiry = Date.parse(recent.at(-1).latestRunCompletedAt) + 30 * 60000;
+    catExpiry = setTimeout(
+      () => {
+        if (!document.hidden) draw();
+      },
+      expiry - now + 1,
+    );
+  }
+  const waiting = active.filter(needsInput).length;
+  candidates = alley ? alleyRoster(active, recent) : active.length ? active : recent;
   let index = candidates.findIndex((t) => t.id === sceneId);
   if (index < 0) index = 0;
   sceneId = candidates[index]?.id;
-  const page = Math.floor(index / 3);
-  const pages = Math.ceil(candidates.length / 3);
-  visibleJobs = candidates.slice(page * 3, page * 3 + 3).map((thread, i) => {
+  const page = Math.floor(index / size);
+  const pages = Math.ceil(candidates.length / size);
+  visibleJobs = candidates.slice(page * size, page * size + size).map((thread, i) => {
     const state = stateOf(thread);
     const label = !state
       ? thread.status
@@ -95,6 +110,7 @@ function showScene(open) {
         ? thread.latestRunRequestedAt
         : thread.latestRunStartedAt || thread.latestRunRequestedAt;
     const age = elapsed(when, now);
+    const cat = alley ? alleyCat(alleyCoats.get(thread.id)) : null;
     return {
       id: thread.id,
       name: projects.get(thread.projectId) || 'No project',
@@ -103,16 +119,23 @@ function showScene(open) {
       state,
       selected: thread.id === (peek.open ? selected : sceneId),
       peeking: peek.open && peek.dataset.mode === 'peek',
-      color: state === 'waiting' ? pitColor : carColors[i],
-      number: String(page * 3 + i + 1).padStart(2, '0'),
+      cat,
+      color: cat ? cat.tag : state === 'waiting' ? pitColor : carColors[i],
+      number: String(page * size + i + 1).padStart(2, '0'),
     };
   });
   const current = visibleJobs.find((j) => j.selected);
-  scene.dataset.radio = current
-    ? view === 'race'
-      ? 'MONACO  /  ' + current.number + '   ' + (current.state === 'waiting' ? 'PIT RADIO' : 'TEAM RADIO')
-      : 'DEEP WATER'
-    : 'ALL QUIET';
+  scene.dataset.radio =
+    alley && current
+      ? current.cat.name + '  /  ' + current.cat.breed
+      : current
+        ? view === 'race'
+          ? 'MONACO  /  ' +
+            current.number +
+            '   ' +
+            (current.state === 'waiting' ? 'PIT RADIO' : 'TEAM RADIO')
+          : 'DEEP WATER'
+        : 'ALL QUIET';
   $('#activity').textContent =
     active.length -
     waiting +
@@ -121,20 +144,22 @@ function showScene(open) {
     ' waiting  ·  ' +
     recent.length +
     ' finished / ' +
-    hours +
-    'h';
+    (alley ? '30m' : hours + 'h');
   $('#summary').textContent = current
     ? current.title
-    : 'No activity in the last ' + hours + (hours === 1 ? ' hour' : ' hours');
+    : alley
+      ? 'No activity in the last 30 minutes'
+      : 'No activity in the last ' + hours + (hours === 1 ? ' hour' : ' hours');
   $('#entries').replaceChildren(
     ...visibleJobs.map((job) => {
       const b = element('button', '', job.state);
       b.style.setProperty('--car', job.color);
       b.setAttribute('aria-current', String(job.selected));
       b.append(
-        element('strong', (view === 'race' ? job.number + '  ' : '') + job.name),
+        element('strong', (view === 'race' || alley ? job.number + '  ' : '') + (job.cat?.name || job.name)),
         element('span', job.status),
       );
+      if (alley) b.firstChild.after(element('span', job.name, 'catProject'));
       b.onclick = () => openJob(job.id);
       return b;
     }),
@@ -143,9 +168,13 @@ function showScene(open) {
     (pages > 1 ? page + 1 + '/' + pages + '　↑ ↓ Page　' : '') +
     (current ? '← → Thread　OK ' + (view === 'race' ? 'Team Radio' : 'Peek') + '　' : '') +
     'Green ' +
-    (view === 'race' ? 'On duty' : 'Monaco');
+    document.getElementById(tabs[views[(views.indexOf(view) + 1) % views.length]]).textContent;
   if (!renderer) {
-    renderer = view === 'race' ? createMonaco(surface) : createWater(surface);
+    renderer = alley
+      ? createCatAlley(surface)
+      : view === 'race'
+        ? createMonaco(surface)
+        : createWater(surface);
     resumeScene();
   }
   renderer.update(
@@ -161,15 +190,26 @@ function openJob(id) {
   openPeek(id);
 }
 
+surface.onclick = (event) => {
+  if (!renderer?.hit) return;
+  const bounds = surface.getBoundingClientRect();
+  const id = renderer.hit(
+    (event.clientX - bounds.left) / bounds.width,
+    (event.clientY - bounds.top) / bounds.height,
+  );
+  if (id) openJob(id);
+};
+
 function sceneKey(key) {
   if (!candidates.length) return;
   if (key === 13) return openJob(sceneId);
   const i = candidates.findIndex((t) => t.id === sceneId);
-  const pages = Math.ceil(candidates.length / 3);
+  const size = pageSize();
+  const pages = Math.ceil(candidates.length / size);
   if (pages === 1 && (key === 38 || key === 40)) return;
   const next =
     key === 38 || key === 40
-      ? ((Math.floor(i / 3) + (key === 38 ? -1 : 1) + pages) % pages) * 3
+      ? ((Math.floor(i / size) + (key === 38 ? -1 : 1) + pages) % pages) * size
       : (i + (key === 37 ? -1 : 1) + candidates.length) % candidates.length;
   sceneId = candidates[next].id;
   draw();

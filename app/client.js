@@ -1,7 +1,11 @@
 'use strict';
 const host = 'http://localhost:3773';
 const sessionKey = 't3-c4-read';
-let token = localStorage.getItem(sessionKey);
+const operateKey = 't3-c4-operate';
+let token = localStorage.getItem(operateKey) || localStorage.getItem(sessionKey);
+function canOperate() {
+  return !!token && token === localStorage.getItem(operateKey);
+}
 
 async function request(path, options = {}) {
   const response = await fetch(host + path, {
@@ -20,10 +24,14 @@ async function pair(code) {
     client_label: 'T3WebOS LG C4', client_device_type: 'mobile'
   });
   const result = await request('/oauth/token', {method:'POST', body});
-  if (!result.access_token || result.scope.trim() !== 'orchestration:read') {
-    throw new Error('Use a pairing code with only orchestration:read access.');
+  const scopes = (result.scope || '').trim().split(/\s+/);
+  if (!result.access_token || !scopes.includes('orchestration:read') ||
+      scopes.some(s => !['orchestration:read', 'orchestration:operate'].includes(s))) {
+    throw new Error('Use a read or interactive TV pairing code.');
   }
-  localStorage.setItem(sessionKey, result.access_token);
+  const operate = scopes.includes('orchestration:operate');
+  localStorage.setItem(operate ? operateKey : sessionKey, result.access_token);
+  localStorage.removeItem(operate ? sessionKey : operateKey);
   token = result.access_token;
 }
 
@@ -31,6 +39,45 @@ function api(path, post = false) {
   const headers = {authorization:'Bearer ' + token, 'x-t3-orchestration-protocol':'2'};
   if (post) headers['content-type'] = 'application/json';
   return request('/api/' + path, {headers, method:post ? 'POST' : 'GET', body:post ? '{}' : undefined});
+}
+
+function openSocket(ticket) {
+  const query = new URLSearchParams({wsTicket:ticket, orchestrationProtocol:'2',
+    clientSurface:'mobile', clientDeviceType:'mobile', connectionMethod:'direct'});
+  return new WebSocket(host.replace('http:', 'ws:') + '/ws?' + query);
+}
+
+// A command has exactly one attempt. Losing the acknowledgement does not mean it failed.
+async function operate(payload, tag = 'orchestration.dispatchCommand') {
+  if (!canOperate()) throw Error('Pair for interactions first.');
+  const {ticket} = await api('auth/websocket-ticket', true);
+  return new Promise((resolve, reject) => {
+    const ws = openSocket(ticket);
+    let sent = false;
+    const timeout = setTimeout(() => finish(Error(sent ?
+      'No receipt. Check T3 before trying again.' : 'Connection timed out.')), 15000);
+    function finish(error, value) {
+      clearTimeout(timeout);
+      ws.onclose = ws.onopen = ws.onmessage = null;
+      ws.close();
+      if (error) reject(error);
+      else resolve(value);
+    }
+    ws.onopen = () => {
+      if (!canOperate() || document.hidden) return finish(Error('Action cancelled.'));
+      sent = true;
+      try { ws.send(JSON.stringify({_tag:'Request',id:'1',tag,payload,headers:[]})); }
+      catch { finish(Error('No receipt. Check T3 before trying again.')); }
+    };
+    ws.onmessage = event => {
+      let frame;
+      try { frame = JSON.parse(event.data); } catch { return; }
+      if (frame._tag !== 'Exit' || frame.requestId !== '1') return;
+      if (frame.exit?._tag === 'Success') finish(null, frame.exit.value);
+      else finish(Error('T3 declined this action. Refresh or check permissions on your computer.'));
+    };
+    ws.onclose = () => finish(Error(sent ? 'No receipt. Check T3 before trying again.' : 'Could not reach T3.'));
+  });
 }
 
 // A fresh snapshot fills any gaps after a disconnect. Never reuse a socket ticket.
@@ -53,9 +100,7 @@ function watch(threadId, snapshot, update, status) {
       status('Connected');
       const {ticket} = await api('auth/websocket-ticket', true);
       if (stopped) return;
-      const query = new URLSearchParams({wsTicket:ticket, orchestrationProtocol:'2',
-        clientSurface:'mobile', clientDeviceType:'mobile', connectionMethod:'direct'});
-      const ws = socket = new WebSocket(host.replace('http:', 'ws:') + '/ws?' + query);
+      const ws = socket = openSocket(ticket);
       const tag = threadId ? 'orchestration.subscribeThread' : 'orchestration.subscribeShell';
       const payload = threadId ? {threadId, afterSequence:data.snapshotSequence}
         : {omitIdleSubagents:true, omitOlderSettled:true};

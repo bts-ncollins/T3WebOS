@@ -2,7 +2,7 @@
 
 const peek = document.getElementById('peek');
 const panel = document.querySelector('article');
-const channels = { duty: 'Mission control', city: 'Cityscape', water: 'Deep Water', race: 'Team Radio' };
+const channels = { duty: 'Mission control', city: 'Cityscape', water: 'Deep Water', race: 'Team Radio', cats: 'Cat Alley' };
 const signal = document.getElementById('signal');
 for (const [index, height] of [22, 45, 72, 36, 88, 56, 100, 63, 32, 74, 51, 21].entries()) {
   const bar = document.createElement('i');

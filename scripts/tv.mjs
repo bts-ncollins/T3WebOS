@@ -11,10 +11,11 @@ const timeout = setTimeout(() => process.exit(1), 20000);
 ws.onopen = () => {
   let expression = `({state:document.querySelector('output').textContent, threads:threads.length,
     pins:threads.filter(t=>t.pinnedAt).length, messages:rows.length,
-    paired:!!token, shellState, threadState, selected:!!selected,
+    paired:!!token, interactive:typeof canOperate==='function' && canOperate(), shellState, threadState, selected:!!selected,
     error:document.querySelector("#error").textContent,visibility:document.visibilityState})`;
-  if (process.argv[3] === 'pair') {
-    const result = execFileSync('cmd.exe', ['/d','/c','t3.cmd auth pairing create --scope orchestration:read --ttl 2m --label LG-C4 --json'], {encoding:'utf8'});
+  if (['pair','pair-interactive'].includes(process.argv[3])) {
+    const extra = process.argv[3] === 'pair-interactive' ? ' --scope orchestration:operate' : '';
+    const result = execFileSync('cmd.exe', ['/d','/c','t3.cmd auth pairing create --scope orchestration:read'+extra+' --ttl 2m --label LG-C4 --json'], {encoding:'utf8'});
     const {credential} = JSON.parse(result);
     if (!credential) throw Error('No pairing credential');
     expression = `if(!token && !document.hidden){document.querySelector("input").value=${JSON.stringify(credential)};form.requestSubmit()};token?"Already paired":document.hidden?"Open the app first":"Submitted"`;

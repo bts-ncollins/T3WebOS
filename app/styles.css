@@ -1,3 +1,9 @@
+@font-face {
+  font-family:Nunito;
+  src:url('Nunito.ttf') format('truetype');
+  font-weight:200 1000;
+  font-display:swap;
+}
 :root {
   color-scheme:dark;
   --ground:#000; --text:#e6e9ed; --secondary:#c3cbd1; --dim:#a2abb2;
@@ -31,7 +37,7 @@
 }
 * { box-sizing:border-box }
 [hidden] { display:none !important }
-body { margin:0; background:var(--ground); color:var(--text); font:1.48vw/1.46 Arial,sans-serif; overflow:hidden }
+body { margin:0; background:var(--ground); color:var(--text); font:1.48vw/1.46 Nunito,Arial,sans-serif; overflow:hidden }
 header, main, footer, .context, h2, strong, nav button { display:flex; align-items:center }
 header, footer { padding:0 4vw; gap:2vw; background:var(--ground) }
 header { height:11vh; border-bottom:1px solid var(--wire); padding-top:1vh }
@@ -143,6 +149,8 @@ header button:hover { color:var(--text) }
 #picker button[aria-pressed=true] { color:var(--text); background:var(--selected); outline:.15vw solid var(--accent) }
 #picker #mode { margin-left:auto; color:var(--text) }
 #picker #mode::before { border:.11vw solid currentColor; background:linear-gradient(90deg,currentColor 50%,transparent 50%); box-shadow:none }
+#picker #season::before { width:1vw; height:.55vw; background:#42cc75; box-shadow:none; border-radius:.1vw }
+#picker button { white-space:nowrap }
 #picker #apply { background:var(--accent); color:var(--contrast); font-weight:bold }
 #picker #apply::before, #picker #cancel::before { display:none }
 #picker button:hover { text-decoration:underline }
@@ -208,7 +216,7 @@ header { gap:1.65vw }
 #scene[data-view=race]::before { top:6.5vh; left:57.6%; color:var(--night); font-size:1.3vw; letter-spacing:.05em; white-space:pre }
 #scene[data-view=race] #entries { left:auto; right:2%; width:48%; justify-content:flex-end; bottom:2% }
 #scene[data-view=race] #entries button { background:#050910ed; padding:.55vw; text-align:left; border-top:.23vw solid var(--car) }
-#scene[data-view=race] #entries strong { font:bold 1.35vw Arial,sans-serif }
+#scene[data-view=race] #entries strong { font:bold 1.35vw Nunito,Arial,sans-serif }
 #scene[data-view=race] #entries span { font-size:1.17vw }
 
 article { position:relative }
@@ -249,12 +257,12 @@ article { position:relative }
   background:#0b1019; color:white; border-color:var(--car); padding:1.5vh 3vw 0 2.2vw;
   margin:0 -3vw 0 -2.2vw; border-bottom-width:.25vw;
 }
-#peek[data-view=race] #channel { font:italic 900 1.68vw Arial,sans-serif; text-transform:uppercase; letter-spacing:-.04em }
+#peek[data-view=race] #channel { font:italic 900 1.68vw Nunito,Arial,sans-serif; text-transform:uppercase; letter-spacing:-.04em }
 #peek[data-view=race] #closePeek { color:white }
 #peek[data-view=race] #connection { color:#dae2ee }
 #peek[data-view=race] #connection.live::before { color:#7eedbd }
 #peek[data-view=race] #carNumber:not(:empty) {
-  display:block; font:italic 900 2.15vw Arial,sans-serif; letter-spacing:-.05em;
+  display:block; font:italic 900 2.15vw Nunito,Arial,sans-serif; letter-spacing:-.05em;
   background:var(--car); color:#070a10; padding:.15vw 1.1vw .15vw .7vw;
   clip-path:polygon(0 0,100% 0,83% 100%,0 100%);
 }
@@ -344,3 +352,34 @@ body[data-peek=race] #scene #entries button[aria-current=true] { background:#202
   #peek[data-mode=focus][open] { animation:focusIn .23s ease-out }
 }
 @keyframes focusIn { from { opacity:.3; transform:scale(.96) } }
+
+/* Cat Alley uses a 1600 by 720 stage. The badges match the project ribbon. */
+header button { white-space:nowrap }
+#activity { overflow:hidden; text-overflow:ellipsis }
+#scene[data-view=cats] canvas { background:url(alley.png) center / 100% 100% no-repeat; cursor:pointer }
+:root[data-alley=christmas] #scene[data-view=cats] canvas { background-image:url(alley-christmas.png) }
+#scene[data-view=cats]::before {
+  left:20%; width:60%; top:2.2vh; text-align:center; color:#ffe5a2;
+  text-shadow:0 .12vw .3vw #140d28; font:bold 1.25vw Nunito,Arial,sans-serif; letter-spacing:.1em;
+}
+#scene[data-view=cats] #summary {
+  text-align:center; width:60%; left:20%; top:5.5vh; font:800 2.1vw Nunito,Arial,sans-serif;
+  text-shadow:0 .12vw .4vw #0b091d,0 .05vw .2vw #0b091d;
+}
+#scene[data-view=cats] #entries {
+  left:0; bottom:0; width:100%; gap:.8vw; padding:3vw 3.5vw 1.1vw;
+  pointer-events:none; background:linear-gradient(transparent,#0c0819ef 56%,#05030d);
+}
+#scene[data-view=cats] #entries button {
+  pointer-events:auto; flex:1; max-width:28vw; padding:.65vw .5vw;
+  border-bottom:.22vw solid transparent; border-radius:.5vw .5vw 0 0;
+}
+#scene[data-view=cats] #entries button:is([aria-current=true],:hover) { background:#ffffff14; border-color:var(--car) }
+#scene[data-view=cats] #entries strong { font:bold 1.48vw Nunito,Arial,sans-serif; color:var(--car) }
+#scene[data-view=cats] #entries span { font-size:1.18vw; margin-top:.25vw }
+#scene[data-view=cats] #entries .catProject { color:#f7f0f3; text-transform:none }
+body[data-peek=cats] #scene canvas { width:57%; height:57%; top:17% }
+body[data-peek=cats] #scene::before { left:0; width:57%; top:6vh }
+body[data-peek=cats] #scene #entries { width:57% }
+body[data-peek=cats] #scene #entries button:not([aria-current=true]) { display:none }
+.subtitles #scene[data-view=cats] canvas { top:-9% }

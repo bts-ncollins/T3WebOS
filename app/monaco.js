@@ -46,7 +46,7 @@ function createMonaco(screenCanvas) {
     fn();
     g.restore();
   }
-  function label(v, x, y, size, c = white, bold = 'bold', align = 'left', font = 'Arial') {
+  function label(v, x, y, size, c = white, bold = 'bold', align = 'left', font = 'Nunito, Arial') {
     g.fillStyle = c;
     g.font = bold + ' ' + size + 'px ' + font;
     g.textAlign = align;

@@ -4,13 +4,16 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src http://localhost:3773 ws://localhost:3773; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>T3 Code</title>
+  <link rel="preload" href="Nunito.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="actions.css">
 </head>
 <body>
-  <header><strong><b aria-label="T3"></b> Code</strong><button id="home" hidden>On duty</button><button id="cityTab" hidden>Cityscape</button><button id="waterTab" hidden>Deep Water</button><button id="raceTab" hidden>Monaco</button><button id="browse" hidden>Threads</button><span id="activity"></span><output id="status">Connecting</output></header>
+  <header><strong><b aria-label="T3"></b> Code</strong><button id="home" hidden>On duty</button><button id="cityTab" hidden>Cityscape</button><button id="waterTab" hidden>Deep Water</button><button id="raceTab" hidden>Monaco</button><button id="catsTab" hidden>Cat Alley</button><button id="browse" hidden>Threads</button><span id="activity"></span><output id="status">Connecting</output></header>
   <form hidden>
     <h1>Connect to T3 Code</h1>
     <p>localhost:3773 &nbsp; / &nbsp; LG C4</p>
+    <p>Use a read-only code for viewing. An interactive code lets anyone using this TV send messages and approve commands.</p>
     <input required type="password" placeholder="One-time pairing code" aria-label="Pairing code" autocomplete="off">
     <button>Connect</button>
     <p id="error"></p>
@@ -56,6 +59,7 @@
     <div id="peekKeys">
       <button id="backReader">← Close</button><span>↑ ↓ Scroll</span>
       <button id="followPeek">OK Latest</button>
+      <button class="act">Actions</button>
       <button id="fullThread">Threads</button>
       <button id="expandReader">Focus →</button>
     </div>
@@ -63,18 +67,54 @@
       <div class="captionHead">
         <span id="captionProject"></span><span id="captionTitle"></span>
         <span id="captionState"></span>
-        <button id="captionRead">OK Peek</button><button id="captionStop">← Stop</button>
+        <button class="act">Actions</button><button id="captionRead">OK Peek</button><button id="captionStop">← Stop</button>
       </div>
       <div id="captionText" dir="auto"></div>
     </div>
   </dialog>
-  <footer hidden><span id="keys"></span><span>Read only &nbsp; · &nbsp; Blue to disconnect</span><button id="appearance" aria-haspopup="dialog">Theme</button></footer>
+  <footer hidden><span id="keys"></span><button class="act">Blue · Actions</button><button id="appearance" aria-haspopup="dialog">Theme</button></footer>
+  <dialog id="actions" aria-labelledby="actTitle">
+    <div id="actRail">
+      <div id="actBrand">✦ &nbsp;Actions</div>
+      <div id="actTabs"></div>
+      <button id="actClose">← &nbsp; Back</button>
+    </div>
+    <div id="actPane">
+      <div id="actMast">
+        <svg id="actArt" viewBox="0 0 156 74" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+          <path opacity=".25" stroke-dasharray="3 6" d="M4 56 C26 17 48 79 71 41 S132 4 152 39"/>
+          <path d="M31 22h12m-6-6v12m93 21h9m-4.5-4.5v9M62 60h5"/>
+          <g id="artSend" transform="rotate(-9 90 34)">
+            <path fill="currentColor" fill-opacity=".22" d="M57 28 131 9 95 64l-9-22z"/>
+            <path d="m86 42 45-33M75 49l-16 8m12-17L49 50"/>
+          </g>
+          <g id="artReview" transform="rotate(8 90 35)">
+            <path fill="currentColor" fill-opacity=".22" d="M61 17 89 6l28 11v15q0 23-28 36Q61 55 61 32z"/>
+            <path stroke-width="5" d="m77 35 9 8 15-18"/>
+          </g>
+          <g id="artRun">
+            <circle cx="88" cy="37" r="29" fill="currentColor" fill-opacity=".17"/>
+            <path fill="currentColor" d="m82 26 17 11-17 11z"/>
+            <path d="M70 37H42m15-8H48m8 16H30"/>
+          </g>
+          <g id="artThread">
+            <path fill="currentColor" fill-opacity=".2" d="M58 23q0-12 12-12h36q12 0 12 12v19q0 12-12 12H87L69 67V54q-11 0-11-12z"/>
+            <path stroke-width="5" d="M74 33h1m12 0h1m12 0h1"/>
+          </g>
+        </svg>
+        <div id="actContext"></div><div id="actTitle"></div>
+      </div>
+      <div id="actContent" tabindex="-1"></div>
+      <div id="actStatus" role="status"></div>
+    </div>
+  </dialog>
   <dialog id="picker" aria-label="Appearance"><small>← → Theme</small>
     <button data-theme="solar">Solar</button>
     <button data-theme="aurora">Aurora</button>
     <button data-theme="nebula">Nebula</button>
     <button data-theme="lunar">Lunar</button>
     <button id="mode"></button>
+    <button id="season" hidden>Christmas</button>
     <button id="apply">OK · Save</button>
     <button id="cancel">Cancel</button>
   </dialog>
@@ -83,7 +123,8 @@
   <script src="dashboard.js"></script>
   <script src="water.js"></script>
   <script src="monaco.js"></script>
-  <script src="scenes.js"></script>
-  <script src="skyline.js"></script><script src="conversation.js"></script><script src="peek.js"></script><script src="main.js"></script>
+  <script src="cats.js"></script><script src="scenes.js"></script>
+  <script src="skyline.js"></script><script src="conversation.js"></script><script src="peek.js"></script>
+  <script src="interactions.js"></script><script src="actions.js"></script><script src="main.js"></script>
 </body>
 </html>

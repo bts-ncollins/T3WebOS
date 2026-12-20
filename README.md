@@ -1,12 +1,39 @@
 # T3WebOS
 
-Follow [T3 Code](https://github.com/pingdotgg/t3code) agents from the sofa on an LG webOS TV. See who’s working, which threads need an answer and what finished while you were away. Read replies as they arrive, or leave one conversation running as subtitles.
+Follow [T3 Code](https://github.com/pingdotgg/t3code) agents from the sofa on an LG webOS TV. See who’s working, answer a question, steer a run or leave one conversation running as subtitles. Choose read-only or interactive access when pairing.
 
 ![Follow shows the latest reply as subtitles over Deep Water](docs/follow.png)
 
 Select a thread on any dashboard. Press **OK** for Peek, **Right** for Focus, then **Right** again for Follow. Press **Red** from any of these views to open the same conversation in Threads.
 
-## Four ways to monitor a project
+## Phase 4 · Interactions
+
+Press **Blue** or click **Actions** from any dashboard, Threads, Peek, Team Radio, Focus or Follow. The number beside Actions counts threads flagged for attention by T3. The panel opens on the current thread and shows its pending requests first. **All threads** lets you help another agent without changing the conversation underneath.
+
+![Choosing an art direction from Cat Alley](docs/questions.png)
+
+Use **Up / Down** to choose a menu item. **Right** or **OK** enters the panel. Move through options with **Up / Down**, press **OK** to select, and **Left** to return to the menu. Use the TV keyboard or a paired keyboard for text. **Back** leaves a text field, backs out of a review or closes Actions. Press **Blue** again to reload the thread and discard unsent edits.
+
+| Feature | Available on the TV |
+| --- | --- |
+| Requests | Review commands, file reads, edits, permission prompts and MCP app requests. Choose from the provider’s decisions and give feedback on a decline when supported. |
+| Questions | Answer single or multiple questions, select one or several options, enter custom text and dismiss asynchronous questions. |
+| Messages | Start a run, queue a follow-up, steer the current run or interrupt and restart with new instructions. |
+| Plans | Read a proposal, ask for changes or leave plan mode and implement it in the same thread. |
+| Queue | Edit, reorder, remove, start, promote to steering or resume held work. |
+| Runs | Interrupt, hold the queue, stop an agent or stop the thread and delegated work. Continue interrupted work or retry failed preparation. |
+| Collaboration | Review guest messages, feedback reports and handoffs. Answer choices on a linked workflow, resume it or cancel it. |
+| Threads | Start a thread, rename, pin, settle, snooze, change plan mode or archive. New threads use the project root, approval-required mode and the displayed model. |
+
+| Review an approval beside Monaco | Send a follow-up from Deep Water |
+| --- | --- |
+| ![Approval with optional feedback and decision buttons](docs/approval.png) | ![Message composer showing Queue, Steer and Restart](docs/message.png) |
+
+**Confirm** is a separate step. The TV checks the thread again before sending. If someone else has answered or the run has changed, refresh and review the new state. A missing receipt means the outcome is unknown. Check T3 before trying again.
+
+Passwords, machine pairing and project-wide permission changes stay on the computer. The TV can decline a secret request without collecting the secret. See the [interaction audit](docs/interactions.md) for capability limits and test coverage.
+
+## Five ways to monitor a project
 
 Press **Green** to cycle through dashboards. The TV remembers where you left off.
 
@@ -26,13 +53,31 @@ Press **Green** to cycle through dashboards. The TV remembers where you left off
 
 Both views show up to three threads per page. When work stops, they show the latest results within the time window chosen in On duty. The animated scenes retain their night colours in light mode.
 
+### Cat Alley
+
+![Aristotle, Primrose and friends in Cat Alley](docs/cat-alley.png)
+
+**Aristotle** is a Siberian forest cat with a striped plume of a tail. **Primrose** is grey and white, with a white blaze and matching paws. They patrol the courtyard, hop onto the brick wall and fence, share a bowl and stop to greet each other.
+
+Each cat represents one live or recently finished thread. An amber **!** means it needs input. When a run finishes, the cat curls up to sleep. It wakes if work resumes or leaves 30 minutes after completion. This window is independent of the On duty setting. The alley stays empty when there are no eligible threads.
+
+Match each cat’s number to its project below, or click the cat to open Peek. Each street holds up to six cats.
+
+### Christmas in Cat Alley
+
+![Aristotle and Primrose in scarves beside a snow-covered wall and a Christmas tree](docs/cat-alley-christmas.png)
+
+On Cat Alley, press **Yellow** to open **Theme & season**, **Green** to switch between the classic and Christmas scenes, then **OK** to save. Press **Back** to cancel the preview. You can also click the Christmas button with the Magic Remote.
+
+The TV remembers your choice. Christmas adds falling snow, lights, garlands and striped scarves. The cats keep their threads and the same 30-minute window in both scenes.
+
 ## Three ways to read a live conversation
 
 **Peek** slides a reader in from the right while the dashboard keeps moving. Press **Left** to dismiss it. On Deep Water, the selected jellyfish drifts into the space beside the reader.
 
 In Monaco, **Team Radio** matches the car’s number and colour. The signal bars animate while the agent writes. A car in the pits turns the header amber. The conversation stays open when the run finishes.
 
-![Team Radio beside the Monaco circuit, following car 02](docs/team-radio.png)
+![Team Radio beside the Monaco circuit, following car 01](docs/team-radio.png)
 
 **Focus** gives longer replies a wider, centred reader with larger text and a dimmed dashboard behind it. Scroll up to pause automatic scrolling. New text keeps arriving while you read. Press **OK** to catch up.
 
@@ -58,11 +103,12 @@ Solar with a pure black background is the default. Light mode gives each palette
 
 | Screen | Button | Action |
 | --- | --- | --- |
-| Dashboard | Green | Cycle On duty, Cityscape, Deep Water and Monaco |
+| Dashboard | Green | Cycle On duty, Cityscape, Deep Water, Monaco and Cat Alley |
+| Cat Alley | Yellow, Green, OK | Switch the Christmas scene on or off and save |
 | Dashboard | Red | Open Threads |
 | Dashboard | OK | Peek at the selected thread |
-| Deep Water / Monaco | Left / Right | Select a thread |
-| Deep Water / Monaco | Up / Down | Change page |
+| Deep Water / Monaco / Cat Alley | Left / Right | Select a thread |
+| Deep Water / Monaco / Cat Alley | Up / Down | Change page |
 | Cityscape | Left / Right | Select a project |
 | Cityscape | Up / Down | Select a thread in the project |
 | On duty | Left / Right | Change the time window |
@@ -84,16 +130,18 @@ Solar with a pure black background is the default. Light mode gives each palette
 | Conversation | OK / Right | Jump to the newest text and resume following |
 | Conversation | Left | Return to the thread list |
 | Thread list | Red | Return to Dashboard |
-| Any view | Blue | Forget the TV session after confirmation |
+| Any dashboard or reader | Blue or keyboard A | Open Actions |
+| Actions | Blue | Refresh requests and clear unsent edits |
+| Actions | TV session | Check permissions or forget the session after confirmation |
 
 With the Magic Remote pointer, click a thread entry or the selected Cityscape building to open Peek. Use the buttons along the bottom to change modes. Click outside the reader to dismiss it.
 
 ## Build and install
 
-This is a **read-only** client. T3 Code runs on your computer. The TV connects directly over HTTP and WebSocket using orchestration protocol 2.
+T3 Code runs on your computer. The TV connects directly over HTTP and WebSocket using orchestration protocol 2.
 
 > [!WARNING]
-> Pairing credentials, session tokens and conversations travel over the LAN without encryption. Use a trusted private network. Keep the server off the public internet and remember that anyone with access to the TV can read the conversations.
+> Pairing credentials, session tokens, conversations and actions travel over the LAN without encryption. Use a trusted private network and keep the server off the public internet. Anyone with access to an interactively paired TV can send instructions, authorise commands and stop work. Choose read-only access for a shared screen.
 
 The instructions below use Windows PowerShell, Node.js 24, the [webOS CLI](https://webostv.developer.lge.com/develop/tools/cli-introduction) in TV mode and the T3 desktop CLI. Enable [T3 network access](https://github.com/pingdotgg/t3code/blob/main/docs/user/remote-access.md) and register your TV in Developer Mode. These examples use the TV alias `myTV`.
 
@@ -113,34 +161,40 @@ The build sets the client address and the allowed network origins together. Git 
 ### 2. Install on the TV
 
 ```powershell
-ares-install -d myTV dist/com.example.t3webos_0.3.3_all.ipk
+ares-install -d myTV dist/com.example.t3webos_0.4.0_all.ipk
 ares-launch -d myTV com.example.t3webos
 ares-inspect -d myTV com.example.t3webos
 ```
 
 ### 3. Pair once
 
-Keep the app visible and leave the inspector running. In another terminal on the T3 computer, replace `PORT` with the **localhost port** printed by `ares-inspect`.
+Keep the app visible and leave the inspector running. In another terminal on the T3 computer, replace `PORT` with the **localhost port** printed by `ares-inspect`. Existing read-only sessions stay read-only. To switch, open **Blue → TV session → Forget this TV session** first.
+
+Choose **one** pairing command, then check the connection.
 
 ```powershell
-node scripts/tv.mjs PORT pair
+node scripts/tv.mjs PORT pair              # Read only
+node scripts/tv.mjs PORT pair-interactive  # Read and operate
+
 node scripts/tv.mjs PORT
 ```
 
-The helper requests a single-use credential scoped to `orchestration:read` and submits it through the inspector. Look for `paired: true` and a live connection. Stop the inspector with Ctrl+C. The TV stores the session locally. To invalidate it on the server, revoke the session in T3 Code.
+The helper sends a single-use credential through the inspector. Both modes request `orchestration:read`. Interactive pairing adds `orchestration:operate`. The app rejects broader credentials. Check `paired`, `interactive` and the connection state. Stop the inspector with Ctrl+C. The TV stores the session locally. To invalidate it on the server, revoke the session in T3 Code.
 
 ## Current status
 
-Phase 3 (0.3.3) includes read-only streaming in Threads, Peek, Focus and Follow. All four views share a single subscription to the selected thread. The reader updates replies in place, shows short activity labels while tools run and refreshes the conversation on reconnect.
+Version 0.4.0 adds Actions across the app and includes both versions of Cat Alley and the bundled Nunito typeface. Threads, Peek, Focus and Follow share one live subscription. Opening Actions keeps that reader in place.
 
 Version 0.3.3 was installed and launched on an LG C4. The TV retained its pairing and connected to the live thread feed. Navigation, scrolling and switching conversation modes were tested in desktop Chromium with sample data.
 
-Run `node --test tests/conversation.test.mjs tests/peek.test.mjs` for the conversation and dashboard checks. The dashboard check uses sample data and looks for Chrome in the standard Windows installation folder. Set `CHROME_PATH` to use another Chromium executable.
+Run `node --test tests/*.test.mjs` for the client, conversation, dashboard and interaction checks. The browser checks use sample data and look for Chrome in the standard Windows installation folder. Set `CHROME_PATH` to use another Chromium executable.
 
-The dashboard uses T3’s live thread feed. Archived threads, idle subagents and older settled threads can be absent. A thread that starts another run moves back to active work. Use T3 Code on your computer to reply or approve actions.
+The dashboard uses T3’s live thread feed. Archived threads, idle subagents and older settled threads can be absent. A thread that starts another run moves back to active work.
 
 ## Credits
 
 Inspired by [T3 G2](https://github.com/xrehpicx/t3-g2), which showed how to connect a small companion client directly to T3 Code. T3WebOS is an independent project, unaffiliated with LG or T3 Tools.
 
 Monaco uses adapted [circuit geometry](https://github.com/bacinger/f1-circuits) by Tomislav Bacinger under the [MIT licence](app/CIRCUIT-LICENSE.txt).
+
+[Nunito](https://github.com/google/fonts/tree/main/ofl/nunito) is bundled under the [SIL Open Font License 1.1](app/Nunito-OFL.txt).

@@ -68,7 +68,7 @@ function astronaut(id, waiting) {
 }
 
 function job(t, live, now) {
-  const waiting = !!t.pendingRuntimeRequest;
+  const waiting = needsInput(t);
   const status = live ? waiting ? 'Needs input' : t.status==='queued' ? 'Queued' : 'Running'
     : ({completed:'Done',failed:'Failed',cancelled:'Cancelled',interrupted:'Interrupted'})[t.status];
   const button = element('button','',live ? 'duty '+stateOf(t) : 'result '+t.status);
@@ -112,7 +112,7 @@ function showDashboard(open) {
   const recentIndex = recent.findIndex(t => t.id === dutyId);
   if (activeIndex >= 0) activePage = Math.floor(activeIndex / 3);
   if (recentIndex >= 0) recentPage = Math.floor(recentIndex / 5);
-  const waiting = active.filter(t=>t.pendingRuntimeRequest).length;
+  const waiting = active.filter(needsInput).length;
   $('#activity').textContent = (active.length-waiting)+' in progress   ·   '+waiting+' awaiting input';
   $('#activeCount').textContent = active.length;
   $('#finishedCount').textContent = recent.length;

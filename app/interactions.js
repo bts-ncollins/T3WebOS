@@ -1,9 +1,15 @@
 'use strict';
 
+function isSettled(t) {
+  return t.settledOverride != null ? t.settledOverride === 'settled' : t.settledAt != null;
+}
+
 // Keep the shell's attention signal separate from the detailed projection.
 // Only the latter contains enough information to offer a decision.
 function needsInput(t) {
-  return !!(t.pendingRuntimeRequest || t.hasActionableProposedPlan || t.pendingGuestMessageCount);
+  return (
+    !isSettled(t) && !!(t.pendingRuntimeRequest || t.hasActionableProposedPlan || t.pendingGuestMessageCount)
+  );
 }
 
 const approvalKinds = new Map([
@@ -73,17 +79,21 @@ function interactionState(projection, shell) {
       agents.push({ ...item, id: item.subagentId });
   }
   const latest = runs.reduce((last, r) => (!last || r.ordinal > last.ordinal ? r : last), null);
+  // Shell and detail updates can arrive in either order. Hide requests locally
+  // as soon as either reports settlement, without responding to the provider.
+  const settled = isSettled(thread) || isSettled(shell);
   return {
     thread,
-    requests,
-    special,
-    guests,
+    settled,
+    requests: settled ? [] : requests,
+    special: settled ? [] : special,
+    guests: settled ? [] : guests,
     active,
     queue,
     agents,
     latest,
     plan:
-      plan && shell.hasActionableProposedPlan
+      !settled && plan && shell.hasActionableProposedPlan
         ? { ...plan, markdown: proposal?.markdown || plan.markdown }
         : null,
   };
@@ -97,8 +107,9 @@ async function getInteractionState(shell) {
   if (
     state.requests.some((r) => !r.item) ||
     state.queue.some((q) => !q.message || q.message.textOmitted) ||
-    (shell.hasActionableProposedPlan && !state.plan?.markdown) ||
-    (hasMoreHistory &&
+    (!state.settled && shell.hasActionableProposedPlan && !state.plan?.markdown) ||
+    (!state.settled &&
+      hasMoreHistory &&
       shell.pendingRuntimeRequest &&
       ![...state.requests, ...state.special].some((r) => r.id === shell.pendingRuntimeRequest.id))
   ) {
@@ -120,7 +131,7 @@ async function getInteractionState(shell) {
         runId,
         status: run.status,
         title: run.title,
-        questions: questions.filter((q) => q.runId === runId),
+        questions: state.settled ? [] : questions.filter((q) => q.runId === runId),
       };
     } catch {
       state.workflowUnavailable = true;
@@ -178,6 +189,7 @@ function actionVersion(s) {
     s.thread.title,
     s.thread.runtimeMode,
     s.thread.interactionMode,
+    s.settled,
     s.thread.pinnedAt,
     s.thread.settledAt,
     s.thread.snoozedUntil,

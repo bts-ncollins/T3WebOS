@@ -2,9 +2,13 @@
 
 Reviewed against the installed T3 Code nightly `0.1.17-nightly.20261217.6360`, protocol 2, on 20 December 2026. The scope is user interactions with a thread and its running work. The TV uses the same [Actions panel](../app/actions.js) on every dashboard, in the list and in all three reader modes.
 
+Use Actions as the design reference for future TV modals. Keep the underlying screen visible, show the current context above the controls, and give remote focus a clear outline. Back should return to the previous step or close the modal and restore the original view.
+
 ## What signals an interaction
 
 The live shell supplies a compact summary. A pending runtime request, actionable plan or pending guest message marks a thread as needing input. The number on **Actions** counts threads. The badge beside **Requests** counts individual requests in the loaded thread. Feedback, handoffs and workflow choices can appear in the detail view without a shell flag.
+
+Settling a thread hides its pending requests and clears any open request review. The TV leaves those requests untouched in T3. Completing a run alone does not suppress requests.
 
 The [projection reader](../app/interactions.js) joins runtime requests to turn items by request ID. It fetches full history when the bounded projection indicates missing details. It also checks the available handoff destinations and the associated workflow when present. Use Blue to refresh after a change elsewhere. Closing the panel discards local edits.
 

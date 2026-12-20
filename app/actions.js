@@ -10,15 +10,23 @@ const actions = (() => {
   let state,
     threadId,
     loadedSignal,
+    shellSettled,
+    refreshRequests,
+    inboxSignal,
     page,
     revision = 0,
     busy = false,
     undo,
     waiting = 0;
   const current = () => threads.find((t) => t.id === threadId && !t.deletedAt && !t.archivedAt);
-  const signalFor = (t) => JSON.stringify([
-    t.activeRunId, t.pendingRuntimeRequest?.id, t.hasActionableProposedPlan, t.pendingGuestMessageCount,
-  ]);
+  const signalFor = (t) =>
+    JSON.stringify([
+      isSettled(t),
+      t.activeRunId,
+      t.pendingRuntimeRequest?.id,
+      t.hasActionableProposedPlan,
+      t.pendingGuestMessageCount,
+    ]);
   const writable = () => typeof canOperate === 'function' && canOperate();
   const count = () =>
     state
@@ -89,6 +97,14 @@ const actions = (() => {
       : 'T3 CODE   /   ' + (writable() ? 'INTERACTIVE' : 'READ ONLY');
     get('actTitle').textContent = t ? t.title || 'Untitled' : labels[page];
   }
+  function setBadge(name, value) {
+    const tab = tabs.querySelector('[data-tab="' + name + '"]');
+    if (!tab) return;
+    const badge = tab.querySelector('.badge');
+    if (!value) badge?.remove();
+    else if (badge) badge.textContent = value;
+    else element('span', value, 'badge', tab);
+  }
   function menu() {
     tabs.replaceChildren();
     for (const name of Object.keys(labels)) {
@@ -107,7 +123,7 @@ const actions = (() => {
       tab.dataset.tab = name;
       element('span', symbols[name], '', tab);
       element('span', labels[name], '', tab);
-      if (badge) element('span', badge, 'badge', tab);
+      setBadge(name, badge);
     }
   }
   const activeTab = () => tabs.querySelector('[aria-pressed=true]');
@@ -119,6 +135,8 @@ const actions = (() => {
     else focus(el);
   }
   function show(name) {
+    // Refresh on navigation so a change elsewhere doesn't erase a message draft.
+    if ((name === 'review' || name === 'thread') && refreshRequests) return load(threadId, name);
     revision++;
     page = name;
     undo = null;
@@ -135,12 +153,14 @@ const actions = (() => {
   async function load(id, preferred) {
     const turn = ++revision;
     threadId = id;
+    refreshRequests = false;
     page = null;
     state = undo = null;
     menu();
     const t = current();
     if (!t) return show('inbox');
     loadedSignal = signalFor(t);
+    shellSettled = isSettled(t);
     context(t);
     content.replaceChildren();
     note('Checking thread…');
@@ -149,9 +169,13 @@ const actions = (() => {
     try {
       const data = await getInteractionState(t);
       if (turn !== revision) return;
+      // The live feed may have changed while the detailed request was in flight.
+      const latest = current();
+      if (!latest) return show('inbox');
+      if (isSettled(latest) !== shellSettled) return load(id, preferred);
       state = data;
       menu();
-      show(preferred || (count() || needsInput(t) ? 'review' : 'write'));
+      show(preferred || (!state.settled && (count() || needsInput(latest)) ? 'review' : 'write'));
     } catch {
       if (turn !== revision) return;
       content.replaceChildren();
@@ -243,7 +267,12 @@ const actions = (() => {
           version = actionVersion(state);
         confirmAction(label, detail, async () => {
           const t = current();
-          if (!t || version !== actionVersion(await getInteractionState(t)) || !current())
+          if (
+            !t ||
+            version !== actionVersion(await getInteractionState(t)) ||
+            !current() ||
+            (page === 'review' && isSettled(current()))
+          )
             throw Error('This thread changed. Review the latest state before sending.');
           if (before) {
             await operate({ ...before, threadId: id, commandId: actionId() });
@@ -269,7 +298,15 @@ const actions = (() => {
   const simple = (label, command, detail, style, method) =>
     action(label, () => ({ command, detail, method }), style);
 
+  const waitingIds = () =>
+    JSON.stringify(
+      threads
+        .filter((t) => !t.deletedAt && !t.archivedAt && needsInput(t))
+        .map((t) => t.id)
+        .sort(),
+    );
   function inbox() {
+    inboxSignal = waitingIds();
     heading('Needs input   ·   ' + waiting, 'gold');
     let other = false;
     for (const t of available()) {
@@ -277,11 +314,12 @@ const actions = (() => {
         heading('Other threads');
         other = true;
       }
-      button(
+      const row = button(
         (projects.get(t.projectId) || 'No project') + '    /    ' + (t.title || 'Untitled'),
         () => load(t.id),
         needsInput(t) ? 'gold' : '',
       );
+      row.dataset.threadId = t.id;
     }
     if (!content.children[1]) note('No open threads');
   }
@@ -330,6 +368,10 @@ const actions = (() => {
   }
 
   function review() {
+    if (state.settled) {
+      note('This thread is settled. Unsettle it under Thread to see pending requests.');
+      return;
+    }
     if (!count())
       note(
         current() && needsInput(current())
@@ -776,10 +818,10 @@ const actions = (() => {
       simple(on ? no : yes, { type: 'thread.' + (on ? no : yes).toLowerCase(), ...extra }, t.title);
     toggle(t.pinnedAt, 'Pin', 'Unpin');
     toggle(
-      t.settledAt,
+      state.settled,
       'Settle',
       'Unsettle',
-      t.settledAt ? { reason: 'user' } : { expectedLatestRunId: state.latest?.id },
+      state.settled ? { reason: 'user' } : { expectedLatestRunId: state.latest?.id },
     );
     if (t.snoozedUntil) simple('Unsnooze', { type: 'thread.unsnooze', reason: 'user' }, t.title);
     else
@@ -861,8 +903,22 @@ const actions = (() => {
     waiting = n;
     for (const el of triggers)
       el.textContent = (el.closest('footer') ? 'Blue · ' : '') + 'Actions' + (n ? '  ' + n : '');
-    if (!dialog.open || busy || undo || !state) return;
+    if (!dialog.open || busy) return;
+    setBadge('inbox', n);
+    if (page === 'inbox' && inboxSignal !== waitingIds()) {
+      const id = document.activeElement.dataset.threadId;
+      content.replaceChildren();
+      inbox();
+      if (id) focus([...content.children].find((row) => row.dataset.threadId === id) || activeTab());
+    }
+    if (!state) return;
     const t = current();
+    if (!t || isSettled(t) !== shellSettled) {
+      if (page === 'review') return load(threadId, 'review');
+      refreshRequests = true;
+      setBadge('review', 0);
+    }
+    if (undo) return;
     if (!t || loadedSignal !== signalFor(t))
       status.textContent = 'Thread changed   ·   Press Blue to refresh';
   }

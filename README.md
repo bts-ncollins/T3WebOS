@@ -10,6 +10,8 @@ Select a thread on any dashboard. Press **OK** for Peek, **Right** for Focus, th
 
 Press **Blue** or click **Actions** from any dashboard, Threads, Peek, Team Radio, Focus or Follow. The number beside Actions counts threads flagged for attention by T3. The panel opens on the current thread and shows its pending requests first. **All threads** lets you help another agent without changing the conversation underneath.
 
+Settled threads stay quiet. Their outstanding requests disappear from the TV and its counts without being answered or dismissed. Use **Thread → Unsettle** to bring back any requests that are still pending.
+
 ![Choosing an art direction from Cat Alley](docs/questions.png)
 
 Use **Up / Down** to choose a menu item. **Right** or **OK** enters the panel. Move through options with **Up / Down**, press **OK** to select, and **Left** to return to the menu. Use the TV keyboard or a paired keyboard for text. **Back** leaves a text field, backs out of a review or closes Actions. Press **Blue** again to reload the thread and discard unsent edits.
@@ -161,7 +163,7 @@ The build sets the client address and the allowed network origins together. Git 
 ### 2. Install on the TV
 
 ```powershell
-ares-install -d myTV dist/com.example.t3webos_0.4.0_all.ipk
+ares-install -d myTV dist/com.example.t3webos_0.4.1_all.ipk
 ares-launch -d myTV com.example.t3webos
 ares-inspect -d myTV com.example.t3webos
 ```
@@ -183,7 +185,7 @@ The helper sends a single-use credential through the inspector. Both modes reque
 
 ## Current status
 
-Version 0.4.0 adds Actions across the app and includes both versions of Cat Alley and the bundled Nunito typeface. Threads, Peek, Focus and Follow share one live subscription. Opening Actions keeps that reader in place.
+Version 0.4.1 suppresses requests for settled threads across all views. Threads, Peek, Focus and Follow share one live subscription. Opening Actions keeps that reader in place.
 
 Version 0.3.3 was installed and launched on an LG C4. The TV retained its pairing and connected to the live thread feed. Navigation, scrolling and switching conversation modes were tested in desktop Chromium with sample data.
 

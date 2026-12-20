@@ -219,6 +219,52 @@ async function exercise() {
     closePeek();
   }
   switchView(false, 't0');
+  const targetThread = demo.threads[0];
+  const setSettlement = (settled) => {
+    targetThread.settledOverride = settled ? 'settled' : 'active';
+    targetThread.settledAt = settled ? stamp(0) : null;
+    draw();
+  };
+  key(406);
+  await tick();
+  clickAction('Allow once');
+  setSettlement(true);
+  await tick();
+  check(!sent.length && !$('#actContent').textContent.includes('Confirm'), 'settling cancels open approval');
+  check(
+    !$('#actTabs .badge') && !$('#actContent').textContent.includes(promptItem.prompt),
+    'no settled requests',
+  );
+  check(
+    [...document.querySelectorAll('.act')].every((el) => !el.textContent.includes('1')),
+    'all action badges clear',
+  );
+  check($('#phase').textContent !== 'Needs input', 'reader clears attention');
+  setSettlement(false);
+  await tick();
+  check($('#actContent').textContent.includes(promptItem.prompt), 'pending approval returns on unsettle');
+  $('#actTabs [data-tab=inbox]').click();
+  check(document.activeElement.dataset.threadId === 't0', 'pending thread focused');
+  setSettlement(true);
+  check(
+    !$('#actContent .gold[data-thread-id]') && document.activeElement.dataset.threadId === 't0',
+    'inbox keeps focus without highlighting settled thread',
+  );
+  key(13);
+  await tick();
+  check($('#actions').dataset.page === 'write', 'settled thread opens without a request prompt');
+  $('#actContent textarea').value = 'Keep this draft';
+  setSettlement(false);
+  check($('#actContent textarea').value === 'Keep this draft', 'unsettling preserves message draft');
+  $('#actTabs [data-tab=review]').click();
+  await tick();
+  check($('#actContent').textContent.includes(promptItem.prompt), 'review refreshes after settling changes');
+  setSettlement(true);
+  await tick();
+  $('#actTabs [data-tab=thread]').click();
+  check($('#actContent').textContent.includes('Unsettle'), 'unsettle remains available');
+  key(461);
+  setSettlement(false);
   $('.act').click();
   await tick();
   check(actions.open && $('#actions').dataset.page === 'review', 'list opens review');

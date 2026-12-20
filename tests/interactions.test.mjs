@@ -5,11 +5,59 @@ import { runInNewContext } from 'node:vm';
 
 const source = readFileSync(new URL('../app/interactions.js', import.meta.url), 'utf8');
 const client = readFileSync(new URL('../app/client.js', import.meta.url), 'utf8');
-const { interactionState, answerQuestions, dispatchMessage, actionVersion } = runInNewContext(
-  source + '\n({interactionState,answerQuestions,dispatchMessage,actionVersion})',
+const { interactionState, answerQuestions, dispatchMessage, actionVersion, needsInput } = runInNewContext(
+  source + '\n({interactionState,answerQuestions,dispatchMessage,actionVersion,needsInput})',
   { crypto },
 );
 const thread = { id: 't', hasActionableProposedPlan: true };
+test('settlement suppresses attention without hiding a completed thread that still needs input', () => {
+  for (const flag of [
+    { pendingRuntimeRequest: { id: 'r' } },
+    { hasActionableProposedPlan: true },
+    { pendingGuestMessageCount: 1 },
+  ]) {
+    assert.equal(needsInput({ ...flag, status: 'completed' }), true);
+    assert.equal(needsInput({ ...flag, settledOverride: 'settled' }), false);
+    assert.equal(needsInput({ ...flag, settledAt: '2026-12-20T12:00:00Z' }), false);
+    assert.equal(needsInput({ ...flag, settledOverride: 'active', settledAt: null }), true);
+  }
+});
+
+test('either shell or projection settlement hides every pending request and invalidates review', async () => {
+  const projection = {
+    thread: { ...thread, workflowRun: { runId: 'flow' }, guestShare: { messages: [{ status: 'pending' }] } },
+    runtimeRequests: [{ id: 'approval', status: 'pending' }],
+    plans: [{ id: 'plan', kind: 'proposed_plan', status: 'active', markdown: 'Implement' }],
+    turnItems: [{ id: 'special', type: 'handoff_request', handoffStatus: 'pending' }],
+  };
+  const active = actionVersion(interactionState(projection, thread));
+  for (const sourceOfSettlement of ['shell', 'projection']) {
+    const shell = { ...thread, pendingRuntimeRequest: { id: 'approval' } };
+    const data = structuredClone(projection);
+    (sourceOfSettlement === 'shell' ? shell : data.thread).settledOverride = 'settled';
+    const { getInteractionState } = runInNewContext(source + '\n({getInteractionState})', {
+      api: async (path) => {
+        assert.match(path, /bounded/);
+        return { projection: data, hasMoreHistory: true };
+      },
+      canOperate: () => true,
+      operate: async (_args, method) => {
+        assert.equal(method, 'workflows.get');
+        return { run: { status: 'waiting' }, questions: [{ runId: 'flow' }] };
+      },
+    });
+    const state = await getInteractionState(shell);
+    assert.notEqual(actionVersion(state), active);
+    assert.equal(state.settled, true);
+    assert.equal(state.plan, null);
+    assert.equal(
+      state.requests.length + state.guests.length + state.special.length + state.workflow.questions.length,
+      0,
+    );
+    assert.equal(data.runtimeRequests[0].status, 'pending');
+  }
+});
+
 test('merge compact and full items, skip resolved requests and preserve the reviewed plan', () => {
   const question = { id: 'q', type: 'user_input_request', requestId: 'one' };
   const approval = { id: 'a', type: 'approval_request', requestId: 'two' };

@@ -4,7 +4,23 @@ Follow [T3 Code](https://github.com/pingdotgg/t3code) agents from the sofa on an
 
 ![Follow shows the latest reply as subtitles over Deep Water](docs/follow.png)
 
-Select a thread on any dashboard. Press **OK** for Peek, **Right** for Focus, then **Right** again for Follow. Press **Red** from any of these views to open the same conversation in Threads.
+Select a thread on a scene. Press **OK** for Peek, **Right** for Focus, then **Right** again for Follow. Press **Red** from any of these views to open the same conversation in Threads.
+
+## Phase 6 · Multi-view
+
+Watch two, three or four live conversations at once. Press **0** from a dashboard or Threads, select **Multi-view** in the header, or press **Green** after Cat Alley. Use the arrows to highlight a pane, **OK** to read it in Focus and **Blue** to act on that thread. **Back** from Focus returns to the grid.
+
+![Four live conversations with separate status indicators](docs/multi.png)
+
+Press **Up** from the top row or **0** on the grid to choose threads. Select **Layout** and use Left or Right to change the pane count. Three panes put one large conversation on the left. Select a pane, press Right and choose a thread with OK. The TV saves the layout and fixed thread IDs locally. Changing a pane leaves T3 pins untouched.
+
+| Choose threads | Three panes in light mode |
+| --- | --- |
+| ![Multi-view thread chooser](docs/lineup.png) | ![One large conversation and two smaller ones](docs/multi-light.png) |
+
+**Follow activity** fills a pane automatically, prioritising requests, then running work and recent results within the On duty window. Settled threads appear only when assigned manually. **Reset to auto** releases all fixed assignments. Empty panes wait for new activity.
+
+For the investigation into toasts over other apps, live TV and HDMI, see [Notifications on the C4](docs/notifications.md).
 
 ## Phase 4 · Interactions
 
@@ -105,7 +121,10 @@ Solar with a pure black background is the default. Light mode gives each palette
 
 | Screen | Button | Action |
 | --- | --- | --- |
-| Dashboard | Green | Cycle On duty, Cityscape, Deep Water, Monaco and Cat Alley |
+| Dashboard | Green | Cycle On duty, Cityscape, Deep Water, Monaco, Cat Alley and Multi-view |
+| Dashboard or Threads | 0 or keyboard M | Open Multi-view |
+| Multi-view | 0 or Up from the top row | Choose threads and layout |
+| Multi-view | OK / Blue / Red | Open Focus, Actions or Threads for the highlighted pane |
 | Cat Alley | Yellow, Green, OK | Switch the Christmas scene on or off and save |
 | Dashboard | Red | Open Threads |
 | Dashboard | OK | Peek at the selected thread |
@@ -163,7 +182,7 @@ The build sets the client address and the allowed network origins together. Git 
 ### 2. Install on the TV
 
 ```powershell
-ares-install -d myTV dist/com.example.t3webos_0.4.1_all.ipk
+ares-install -d myTV dist/com.example.t3webos_0.6.0_all.ipk
 ares-launch -d myTV com.example.t3webos
 ares-inspect -d myTV com.example.t3webos
 ```
@@ -185,9 +204,9 @@ The helper sends a single-use credential through the inspector. Both modes reque
 
 ## Current status
 
-Version 0.4.1 suppresses requests for settled threads across all views. Threads, Peek, Focus and Follow share one live subscription. Opening Actions keeps that reader in place.
+Version 0.6.0 adds Multi-view. Each visible conversation has one live subscription, shared with Focus and Threads. Hiding the app releases the subscriptions.
 
-Version 0.3.3 was installed and launched on an LG C4. The TV retained its pairing and connected to the live thread feed. Navigation, scrolling and switching conversation modes were tested in desktop Chromium with sample data.
+Version 0.4.1 was installed and launched on an LG C4. The TV retained its interactive pairing and connected to the live thread feed. Multi-view has been tested in desktop Chromium with sample data.
 
 Run `node --test tests/*.test.mjs` for the client, conversation, dashboard and interaction checks. The browser checks use sample data and look for Chrome in the standard Windows installation folder. Set `CHROME_PATH` to use another Chromium executable.
 

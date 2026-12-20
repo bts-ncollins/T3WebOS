@@ -79,6 +79,35 @@ const progressLine = document.getElementById('progressLine');
 let pendingPaint, following = true;
 const messageBlocks = new Map();
 
+// Multi-view and the reader can share a thread. Replay its last frame when
+// opening Focus and release the socket only after the last viewer leaves.
+const feeds = new Map();
+function subscribeConversation(id, render, status) {
+  let feed = feeds.get(id);
+  const viewer = {render, status};
+  if (!feed) {
+    feed = {viewers:new Set([viewer]), state:'Connecting'};
+    feeds.set(id, feed);
+    const conversation = createConversation(id, (recent, work) => {
+      feed.frame = [recent, work];
+      for (const listener of feed.viewers) listener.render(recent, work);
+    });
+    feed.stop = watch(id, conversation.snapshot, conversation.update, state => {
+      feed.state = state;
+      for (const listener of feed.viewers) listener.status(state);
+    });
+  } else {
+    feed.viewers.add(viewer);
+    status(feed.state);
+    if (feed.frame) render(...feed.frame);
+  }
+  return () => {
+    if (!feed.viewers.delete(viewer) || feed.viewers.size) return;
+    feeds.delete(id);
+    feed.stop();
+  };
+}
+
 function atBottom() {
   return messages.scrollTop + messages.clientHeight >= messages.scrollHeight - 5;
 }
@@ -172,14 +201,13 @@ function choose(id) {
   messages.textContent = id ? 'Loading conversation…' : '';
   showState();
   if (!id) return;
-  const conversation = createConversation(id,(recent,work)=>{
+  stopThread = subscribeConversation(id,(recent,work)=>{
     if (selected !== id) return;
     rows = recent;
     progressLine.textContent = recent.at(-1)?.streaming ? 'Writing' : work;
     peek.classList.toggle('transmitting', !!recent.at(-1)?.streaming);
     pendingPaint ??= requestAnimationFrame(renderMessages);
-  });
-  stopThread = watch(id,conversation.snapshot,conversation.update,state=>{
+  },state=>{
     if (selected !== id) return;
     threadState = state;
     showState();

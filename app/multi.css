@@ -1,0 +1,312 @@
+/* Quiet, independently coloured channels. Keep the latest line on the baseline. */
+header {
+  gap: 1.55vw;
+}
+#activity {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#status {
+  white-space: nowrap;
+}
+#multi {
+  height: 80vh;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  padding: 2.2vh 3.6vw;
+  gap: 1vw;
+}
+#multi[data-size='3'] {
+  grid-template-columns: 1.1fr 1fr;
+}
+#multi[data-size='3'] .multiCard:first-child {
+  grid-row: span 2;
+}
+.multiCard {
+  --channel: #78dacf;
+  --tint2: #103735;
+  --paper: #090f15;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  color: var(--text);
+  text-align: left;
+  border-radius: 1.12vw;
+  overflow: hidden;
+  background: linear-gradient(145deg, var(--tint2), transparent 57%), var(--paper);
+  padding: 1.1vw 1.38vw;
+  border: 0.13vw solid var(--wire);
+  outline: none;
+}
+.multiCard[data-slot='1'] {
+  --channel: #c4adff;
+  --tint2: #291d45;
+}
+.multiCard[data-slot='2'] {
+  --channel: #ffabb8;
+  --tint2: #401e32;
+}
+.multiCard[data-slot='3'] {
+  --channel: #92c9ff;
+  --tint2: #132b48;
+}
+[data-mode='light'] .multiCard {
+  --paper: #fff;
+  --channel: #00655e;
+  --tint2: #d3f6ec;
+}
+[data-mode='light'] .multiCard[data-slot='1'] {
+  --channel: #653a9b;
+  --tint2: #e8d9ff;
+}
+[data-mode='light'] .multiCard[data-slot='2'] {
+  --channel: #932047;
+  --tint2: #ffdbe2;
+}
+[data-mode='light'] .multiCard[data-slot='3'] {
+  --channel: #074e93;
+  --tint2: #d5eaff;
+}
+.multiCard:hover {
+  border-color: var(--channel);
+}
+.multiCard[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 0.14vw var(--ground),
+    0 0 0 0.25vw var(--accent);
+}
+.multiHead {
+  display: flex;
+  align-items: center;
+  gap: 0.68vw;
+  white-space: nowrap;
+  color: var(--channel);
+  font-size: 1.18vw;
+  font-weight: 800;
+}
+.multiNumber {
+  padding: 0.05vw 0.55vw;
+  border-radius: 0.43vw;
+  color: var(--contrast);
+  background: var(--channel);
+  font-weight: 950;
+}
+.multiProject,
+.multiTitle {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.multiMode {
+  font-weight: 550;
+  color: var(--dim);
+  margin-right: auto;
+}
+.multiState {
+  font-size: 1.14vw;
+}
+.multiCard.attention .multiState {
+  color: var(--warning);
+}
+.multiCard.attention .multiState:before {
+  content: '◆';
+  padding-right: 0.45vw;
+}
+.multiTitle {
+  font-size: 1.73vw;
+  font-weight: 850;
+  line-height: 1.35;
+  margin: 0.52vw 0 0.5vw;
+  padding-bottom: 0.47vw;
+  border-bottom: 0.08vw solid var(--wire);
+}
+.multiText {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  flex-direction: column;
+  justify-content: flex-end;
+  font-size: 1.4vw;
+  line-height: 1.34;
+  -webkit-mask-image: linear-gradient(transparent, #000 0.85vw);
+}
+.multiText > span {
+  flex: none;
+  display: grid;
+  grid-template-columns: 4.05vw 1fr;
+  gap: 0.5vw;
+  overflow-wrap: anywhere;
+}
+.multiText > span + span {
+  margin-top: 0.65vw;
+}
+.multiText > span > span:first-child {
+  font-size: 1.13vw;
+  padding-top: 0.23vw;
+  color: var(--channel);
+  font-weight: 850;
+}
+.multiText > span > span:last-child {
+  white-space: pre-wrap;
+}
+.multiText .multiUser,
+.multiText .multiUser span:first-child {
+  color: var(--dim);
+}
+.multiSignal {
+  height: 1.18vw;
+  display: none;
+  align-items: center;
+  gap: 0.17vw;
+}
+.transmitting:not(.attention) .multiSignal {
+  display: flex;
+}
+.multiSignal span {
+  height: 90%;
+  background: currentColor;
+  width: 0.19vw;
+  border-radius: 0.25vw;
+}
+.multiSignal span:nth-child(even) {
+  height: 54%;
+  animation-delay: -0.28s;
+}
+.multiSignal span:nth-child(3) {
+  animation-delay: -0.5s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .multiSignal span {
+    animation: radioWave 0.74s ease-in-out infinite alternate;
+  }
+}
+.multiSetup {
+  padding: 0.3vw 0.65vw;
+  border-radius: 0.45vw;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.subtitles #multi {
+  height: 62vh;
+}
+.subtitles .multiTitle {
+  font-size: 1.45vw;
+}
+.subtitles .multiCard {
+  padding: 0.58vw 1.18vw;
+}
+#keys {
+  white-space: pre-wrap;
+}
+#lineup {
+  width: 77vw;
+  height: 82vh;
+  padding: 0;
+  border: 0.1vw solid var(--wire);
+  border-radius: 1.5vw;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--text);
+  font-size: 1.42vw;
+  box-shadow: 0 2vh 6vw #0009;
+}
+#lineup[open] {
+  display: grid;
+  grid-template-columns: 23vw 1fr;
+}
+#lineup::backdrop {
+  background: #000a;
+}
+#lineupRail,
+#lineupBody {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65vw;
+  padding: 1.75vw;
+  min-height: 0;
+  min-width: 0;
+}
+#lineupRail {
+  background:
+    radial-gradient(ellipse at 110% 0, #345b9e, transparent 66%), linear-gradient(160deg, #292656, #0c132e);
+  color: #fff;
+}
+#lineupTitle,
+#paneLabel {
+  font-size: 2.02vw;
+  font-weight: 900;
+}
+#lineupTitle:before {
+  content: '▦';
+  color: #95deff;
+  margin-right: 0.75vw;
+}
+#lineup button {
+  border-radius: 0.62vw;
+  text-align: left;
+  padding: 0.6vw 0.86vw;
+  font-size: 1.34vw;
+  width: 100%;
+  font-weight: 800;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: none;
+}
+#lineup button span {
+  display: block;
+  font-size: 1.15vw;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+#lineupRail button {
+  background: #ffffff0c;
+}
+#lineupRail button[aria-pressed='true'] {
+  background: #2860bd;
+}
+#lineup button:is(:focus, :hover) {
+  outline: 0.16vw solid currentColor;
+  outline-offset: 0.1vw;
+}
+#paneTabs {
+  display: grid;
+  gap: 0.48vw;
+  grid-template-columns: minmax(0, 1fr);
+}
+#lineupRail #autoPanes {
+  margin-top: auto;
+}
+#lineupRail #lineupDone {
+  color: #88ffd9;
+}
+#paneOptions {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.4vw;
+}
+#paneOptions button {
+  margin-bottom: 0.5vw;
+  background: var(--ground);
+  border: 1px solid var(--wire);
+  scroll-margin: 0.5vw;
+}
+#paneOptions button span,
+#lineupBody > div:last-child {
+  color: var(--dim);
+  font-size: 1.18vw;
+}
+#paneOptions button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--selected);
+}
+#paneOptions button[aria-pressed='true']:before {
+  content: '✓   ';
+}

@@ -3,7 +3,7 @@
 const tabs = { duty: 'home', city: 'cityTab', water: 'waterTab', race: 'raceTab', cats: 'catsTab' };
 const views = Object.keys(tabs);
 const storedView = localStorage.getItem('dashboardView');
-let view = views.includes(storedView) ? storedView : 'duty';
+let view = views.includes(storedView) || storedView === 'multi' ? storedView : 'duty';
 const scene = document.getElementById('scene');
 const surface = scene.querySelector('canvas');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -27,6 +27,8 @@ function changeView(name) {
 }
 
 function cycleView() {
+  // Follow cycles scenery behind one caption stream. Multi-view has its own streams.
+  if (view === 'cats' && !peek.open) return multi.enter();
   changeView(views[(views.indexOf(view) + 1) % views.length]);
 }
 
@@ -36,6 +38,7 @@ function showView() {
     document.getElementById(id).setAttribute('aria-pressed', String(dashboard && view === name));
   }
   $('#browse').setAttribute('aria-pressed', String(!dashboard));
+  multi.setVisible(dashboard && view === 'multi');
   appearanceButton.textContent = dashboard && view === 'cats' ? 'Theme & season' : 'Theme';
   $('main').hidden = dashboard;
   $('#dashboard').hidden = !dashboard || view !== 'duty';
@@ -168,7 +171,7 @@ function showScene(open) {
     (pages > 1 ? page + 1 + '/' + pages + '　↑ ↓ Page　' : '') +
     (current ? '← → Thread　OK ' + (view === 'race' ? 'Team Radio' : 'Peek') + '　' : '') +
     'Green ' +
-    document.getElementById(tabs[views[(views.indexOf(view) + 1) % views.length]]).textContent;
+    (alley ? 'Multi-view' : document.getElementById(tabs[views[views.indexOf(view) + 1]]).textContent);
   if (!renderer) {
     renderer = alley
       ? createCatAlley(surface)

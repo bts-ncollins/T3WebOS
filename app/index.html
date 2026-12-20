@@ -7,9 +7,10 @@
   <link rel="preload" href="Nunito.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="actions.css">
+  <link rel="stylesheet" href="multi.css">
 </head>
 <body>
-  <header><strong><b aria-label="T3"></b> Code</strong><button id="home" hidden>On duty</button><button id="cityTab" hidden>Cityscape</button><button id="waterTab" hidden>Deep Water</button><button id="raceTab" hidden>Monaco</button><button id="catsTab" hidden>Cat Alley</button><button id="browse" hidden>Threads</button><span id="activity"></span><output id="status">Connecting</output></header>
+  <header><strong><b aria-label="T3"></b> Code</strong><button id="home" hidden>On duty</button><button id="cityTab" hidden>Cityscape</button><button id="waterTab" hidden>Deep Water</button><button id="raceTab" hidden>Monaco</button><button id="catsTab" hidden>Cat Alley</button><button id="multiTab" hidden>Multi-view</button><button id="browse" hidden>Threads</button><span id="activity"></span><output id="status">Connecting</output></header>
   <form hidden>
     <h1>Connect to T3 Code</h1>
     <p>localhost:3773 &nbsp; / &nbsp; LG C4</p>
@@ -45,6 +46,21 @@
     <div id="summary"></div>
     <div id="entries"></div>
   </div>
+  <div id="multi" aria-label="Multi-view" hidden></div>
+  <dialog id="lineup" aria-labelledby="lineupTitle">
+    <div id="lineupRail">
+      <div id="lineupTitle">Multi-view</div>
+      <button id="paneCount"></button>
+      <div id="paneTabs"></div>
+      <button id="autoPanes">Reset to auto</button>
+      <button id="lineupDone">✓ Done</button>
+    </div>
+    <div id="lineupBody">
+      <div id="paneLabel"></div>
+      <div id="paneOptions"></div>
+      <div>↑ ↓ Browse　 OK Assign　 ← Panes　 Back Done</div>
+    </div>
+  </dialog>
   <main hidden>
     <nav aria-label="Projects"><h2>Projects <span id="count"></span></h2><div id="list"></div></nav>
     <article><div class="context"><small id="project"></small><span id="progressLine"></span><span id="phase"></span></div><h1 id="title"></h1><section aria-label="Live conversation" tabindex="0" id="messages"></section><button id="latest" hidden>↓ Latest</button></article>
@@ -125,6 +141,6 @@
   <script src="monaco.js"></script>
   <script src="cats.js"></script><script src="scenes.js"></script>
   <script src="skyline.js"></script><script src="conversation.js"></script><script src="peek.js"></script>
-  <script src="interactions.js"></script><script src="actions.js"></script><script src="main.js"></script>
+  <script src="interactions.js"></script><script src="actions.js"></script><script src="multi.js"></script><script src="main.js"></script>
 </body>
 </html>

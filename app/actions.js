@@ -187,7 +187,7 @@ const actions = (() => {
   function open() {
     if (dialog.open) return;
     dialog.showModal();
-    load(selected || (view === 'city' ? target?.id : view === 'duty' ? dutyId : sceneId));
+    load(selected || (view === 'multi' ? multi.threadId : view === 'city' ? target?.id : view === 'duty' ? dutyId : sceneId));
   }
   function close() {
     if (busy) return;

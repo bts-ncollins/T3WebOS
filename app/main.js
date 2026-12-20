@@ -99,7 +99,7 @@ function switchView(home, id) {
   draw();
 }
 
-$('#browse').onclick = () => switchView(false);
+$('#browse').onclick = () => switchView(false, view === 'multi' ? multi.threadId : undefined);
 function showThreadHeading(current) {
   $('#title').textContent = current ? current.title || 'Untitled' : 'No open threads';
   $('#project').textContent = current ? projects.get(current.projectId) || 'No project' : '';
@@ -117,7 +117,8 @@ function draw() {
   actions.update(waiting);
   showView();
   if (dashboard) {
-    if (view === 'city') showCity(open,running,waiting);
+    if (view === 'multi') multi.draw(open);
+    else if (view === 'city') showCity(open,running,waiting);
     else if (view === 'duty') showDashboard(open);
     else showScene(open);
     if (peek.open) refreshPeek(open.find(t => t.id === selected));
@@ -224,6 +225,7 @@ form.onsubmit = async event => {
 document.addEventListener('keydown', event => {
   if (!token) return;
   const key = event.keyCode;
+  if (multi.editing) { multi.editKey(event); return; }
   if (!picker.open && actions.key(event)) return;
   if (peek.open && !picker.open && [13,27,37,38,39,40,461,403,404].includes(key)) {
     event.preventDefault();
@@ -235,8 +237,9 @@ document.addEventListener('keydown', event => {
     if (!event.repeat) appearanceKey(key);
     return;
   }
+  if (!peek.open && multi.key(event)) return;
   if (dashboard && key === 404) { event.preventDefault(); if (!event.repeat) cycleView(); return; }
-  if (dashboard && key === 403) { event.preventDefault(); if (!event.repeat) switchView(false); return; }
+  if (dashboard && key === 403) { event.preventDefault(); if (!event.repeat) $('#browse').click(); return; }
   if (dashboard) {
     if ([13,37,38,39,40].includes(key)) { event.preventDefault(); if (view==='city') cityKey(key); else if (view==='duty') dashboardKey(key); else sceneKey(key); }
     return;
@@ -266,6 +269,7 @@ document.addEventListener('keydown', event => {
 document.addEventListener('visibilitychange', () => {
   if (!token) return;
   if (document.hidden) {
+    multi.suspend();
     stopShell?.(); stopThread?.(); clearTimeout(refreshTimer); refreshTimer = null;
   } else {
     const previous = selected;

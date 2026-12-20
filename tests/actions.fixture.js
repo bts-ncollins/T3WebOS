@@ -104,12 +104,52 @@ function projection(t) {
     ],
   };
 }
+const streams = new Map();
+let opened = 0;
 function watch(id, snap, update, status) {
+  if (id) {
+    check(!streams.has(id), 'duplicate subscription');
+    streams.set(id, update);
+    opened++;
+  }
   const timer = setTimeout(() => {
-    snap(id ? { projection: projection(demo.threads.find((t) => t.id === id)) } : demo);
+    if (!id) snap(demo);
+    else {
+      const p = projection(demo.threads.find((t) => t.id === id));
+      const texts = {
+        t0: [
+          'How does the alley look at night?',
+          'The warmer windows stand out against the snow. The winter scene is ready for a visual check.',
+        ],
+        t1: [
+          'Try a warmer palette in the gallery.',
+          'I’ve moved the highlights towards apricot and kept the shadows cool. I’m checking the contrast of the captions now.',
+        ],
+        t2: [
+          'Which path takes us past the lighthouse?',
+          'The lower trail turns inland at the cove. I’m tracing the upper path along the cliffs to see where it rejoins the coast.',
+        ],
+        t3: [
+          'Can we lose the click at the start?',
+          'Fixed. The preview fades in over the first 20 ms and the loop now plays cleanly. All six audio checks passed.',
+        ],
+      }[id];
+      if (texts && view === 'multi')
+        p.messages = texts.map((text, i) => ({
+          id: 'm' + i,
+          role: i ? 'assistant' : 'user',
+          text,
+          createdAt: stamp(3 - i),
+          streaming: i === 1 && ['t1', 't2'].includes(id),
+        }));
+      snap({ projection: p });
+    }
     status('Live');
   }, 5);
-  return () => clearTimeout(timer);
+  return () => {
+    clearTimeout(timer);
+    streams.delete(id);
+  };
 }
 async function api(path) {
   const t = demo.threads.find((t) => path.includes('/' + t.id + '/'));
@@ -157,6 +197,8 @@ async function screenshot(name) {
       focus: 'water',
       follow: 'water',
       threads: 'duty',
+      lineup: 'multi',
+      'multi-light': 'multi',
     }[name] || name;
   if (name === 'cat-alley-christmas') {
     christmas = true;
@@ -171,6 +213,10 @@ async function screenshot(name) {
     items = [question];
   }
   if (name === 'message') queued();
+  if (name === 'multi-light') {
+    light = true;
+    previewAppearance();
+  }
   sceneId = dutyId = 't0';
   changeView(mode);
   if (name === 'threads') switchView(false, 't0');
@@ -179,6 +225,13 @@ async function screenshot(name) {
     if (name !== 'team-radio') setReaderMode(name);
   }
   await tick();
+  if (name === 'lineup') key(48);
+  if (name === 'multi-light') {
+    key(48);
+    key(38);
+    key(37);
+    key(461);
+  }
   if (['approval', 'questions', 'message'].includes(name)) {
     key(406);
     await tick();
@@ -433,10 +486,103 @@ async function exercise() {
   check(!actions.open, 'back to list');
   document.body.textContent = 'PASS all actions';
 }
+async function exerciseMulti() {
+  changeView('cats');
+  key(404);
+  await tick();
+  check(view === 'multi' && streams.size === 4 && multi.threadId === 't0', 'Green opens four panes');
+  const first = multi.threadId;
+  key(39);
+  const second = multi.threadId;
+  check(first !== second, 'horizontal selection');
+  key(406);
+  await tick();
+  check($('#actTitle').textContent === demo.threads.find((t) => t.id === second).title, 'Actions target');
+  key(461);
+  const calls = opened;
+  key(13);
+  check(
+    peek.open && peek.dataset.mode === 'focus' && selected === second && calls === opened,
+    'Focus reuses stream',
+  );
+  streams.get(second)({
+    sequence: 9,
+    event: {
+      type: 'message.updated',
+      payload: { id: 'm1', role: 'assistant', text: 'Only in the second pane', createdAt: stamp(0) },
+    },
+  });
+  check(rows.at(-1).text === 'Only in the second pane', 'live message in reader');
+  key(461);
+  check(!peek.open && streams.size === 4 && multi.threadId === second, 'Focus returns to pane');
+  key(38);
+  check(multi.editing && $('#lineup').scrollHeight <= $('#lineup').clientHeight, 'chooser fits');
+  key(39);
+  key(40);
+  key(13);
+  check(multi.threadId === first, 'assign specific thread');
+  key(38);
+  key(38);
+  key(13);
+  check(streams.size === 2, 'two streams');
+  key(13);
+  check(streams.size === 3, 'three streams');
+  key(461);
+  Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+  document.dispatchEvent(new Event('visibilitychange'));
+  check(!streams.size, 'hidden app releases all panes');
+  delete document.hidden;
+  document.dispatchEvent(new Event('visibilitychange'));
+  await tick();
+  check(streams.size === 3 && multi.threadId === first, 'resume restores fixed slot');
+  key(40);
+  check($('#multi .multiCard[aria-pressed=true]').dataset.slot === '2', 'three pane navigation');
+  key(405);
+  key(40);
+  key(13);
+  check(document.documentElement.dataset.mode === 'light', 'light mode');
+  const transfer = multi.threadId,
+    beforeTransfer = opened;
+  key(403);
+  check(
+    !dashboard && streams.size === 1 && selected === transfer && opened === beforeTransfer,
+    'Threads inherits selected stream',
+  );
+  key(403);
+  check(
+    streams.size === 3 && JSON.parse(localStorage.getItem('multiView')).fixed[1] === first,
+    'saved lineup',
+  );
+  key(404);
+  check(view === 'duty' && !streams.size, 'no leaked subscriptions');
+  const active = { id: 'a', status: 'running', updatedAt: stamp(1) };
+  const waiting = { id: 'b', status: 'waiting', pendingRuntimeRequest: { id: 'q' } };
+  const settled = { id: 'c', settledOverride: 'settled', pendingRuntimeRequest: { id: 'old' } };
+  const recent = { id: 'd', status: 'completed', latestRunCompletedAt: stamp(3) };
+  const sample = [active, waiting, settled, recent];
+  const ids = (fixed, prev = []) =>
+    arrangePanes(sample, fixed, prev, Date.now())
+      .map((t) => t?.id)
+      .join('');
+  check(ids([null, null]) === 'ba', 'auto selects pending and running');
+  check(ids([null, null], ['a', 'b']) === 'ab', 'stable after reorder');
+  check(ids(['c', null, null]) === 'cba', 'manual settled slot only');
+  check(ids(['missing', null, null, null]) === 'bad', 'missing slot falls back to auto without duplicates');
+  threads = [];
+  key(48);
+  check(!multi.threadId && !streams.size, 'empty board');
+  key(13);
+  check(multi.editing, 'empty slot opens chooser');
+  key(461);
+  key(461);
+  check(view === 'duty', 'Back returns');
+  document.body.textContent = 'PASS all actions';
+}
 setTimeout(async () => {
   try {
     await document.fonts.ready;
-    if (location.hash) await screenshot(location.hash.slice(1));
+    if (location.hash === '#exercise-multi') await exerciseMulti();
+    else if (location.hash) await screenshot(location.hash.slice(1));
     else await exercise();
   } catch (error) {
     document.body.textContent = 'FAIL ' + error.message + ' ' + error.stack;

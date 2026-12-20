@@ -2,7 +2,7 @@
 
 const peek = document.getElementById('peek');
 const panel = document.querySelector('article');
-const channels = { duty: 'Mission control', city: 'Cityscape', water: 'Deep Water', race: 'Team Radio', cats: 'Cat Alley' };
+const channels = { duty: 'Mission control', city: 'Cityscape', water: 'Deep Water', race: 'Team Radio', cats: 'Cat Alley', multi: 'Multi-view' };
 const signal = document.getElementById('signal');
 for (const [index, height] of [22, 45, 72, 36, 88, 56, 100, 63, 32, 74, 51, 21].entries()) {
   const bar = document.createElement('i');
@@ -12,9 +12,9 @@ for (const [index, height] of [22, 45, 72, 36, 88, 56, 100, 63, 32, 74, 51, 21].
 }
 
 // Move the existing reader so opening Threads can keep its socket and message nodes.
-function openPeek(id) {
+function openPeek(id, mode = 'peek') {
   if (!id || peek.open) return;
-  setReaderMode('peek');
+  setReaderMode(mode);
   peek.insertBefore(panel, $('#peekKeys'));
   peek.showModal();
   choose(id);
@@ -84,7 +84,7 @@ function setReaderMode(mode) {
   document.body.classList.toggle('subtitles', mode === 'follow');
   if (mode === 'peek') document.body.dataset.peek = view;
   else delete document.body.dataset.peek;
-  $('#backReader').textContent = mode === 'focus' ? '← Peek' : '← Close';
+  $('#backReader').textContent = view === 'multi' ? '← Multi-view' : mode === 'focus' ? '← Peek' : '← Close';
   $('#expandReader').textContent = mode === 'focus' ? 'Follow →' : 'Focus →';
   if (!peek.open) return;
   draw();
@@ -104,7 +104,7 @@ function setReaderMode(mode) {
 }
 
 function backReader() {
-  if (peek.dataset.mode === 'focus') setReaderMode('peek');
+  if (view !== 'multi' && peek.dataset.mode === 'focus') setReaderMode('peek');
   else closePeek();
 }
 
@@ -138,7 +138,7 @@ function peekKey(key) {
   if (peek.dataset.mode === 'follow') {
     if (key === 13 || key === 39) {
       following = true;
-      setReaderMode(key === 13 ? 'peek' : 'focus');
+      setReaderMode(key === 13 && view !== 'multi' ? 'peek' : 'focus');
     } else if (key === 404) {
       // Stay on the original subscription, even if the thread leaves the active page.
       sceneId = selected;

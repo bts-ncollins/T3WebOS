@@ -1,0 +1,11 @@
+{
+  "id": "com.example.t3webos",
+  "version": "0.2.1",
+  "vendor": "T3WebOS",
+  "type": "web",
+  "requiredACG": [],
+  "main": "index.html",
+  "title": "T3WebOS",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png"
+}

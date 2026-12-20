@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src http://localhost:3773 ws://localhost:3773; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>T3 Code</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header><strong><b aria-label="T3"></b> Code</strong><button id="home" hidden>Dashboard</button><button id="browse" hidden>Threads</button><span id="activity"></span><output id="status">Connecting</output></header>
+  <form hidden>
+    <h1>Connect to T3 Code</h1>
+    <p>localhost:3773 &nbsp; / &nbsp; LG C4</p>
+    <input required type="password" placeholder="One-time pairing code" aria-label="Pairing code" autocomplete="off">
+    <button>Connect</button>
+    <p id="error"></p>
+  </form>
+  <div id="dashboard" hidden>
+    <div id="now">
+      <h2>On duty <span id="activeCount"></span></h2>
+      <div id="crew"></div>
+      <div id="paging"></div>
+    </div>
+    <div id="recent">
+      <div class="recentHead"><h2>Finished <span id="finishedCount"></span></h2>
+        <div id="window"><button id="shorter" aria-label="Shorter time window">‹</button><span id="hours"></span><button id="longer" aria-label="Longer time window">›</button></div>
+      </div>
+      <div id="log"></div>
+      <div id="historyPages"></div>
+    </div>
+  </div>
+  <main hidden>
+    <nav aria-label="Projects"><h2>Projects <span id="count"></span></h2><div id="list"></div></nav>
+    <article><div class="context"><small id="project"></small><span id="phase"></span></div><h1 id="title"></h1><section aria-label="Live conversation" tabindex="0" id="messages"></section></article>
+  </main>
+  <footer hidden><span id="keys"></span><span>Read only &nbsp; · &nbsp; Blue to disconnect</span></footer>
+  <script src="client.js"></script>
+  <script src="dashboard.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

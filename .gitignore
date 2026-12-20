@@ -1,0 +1,11 @@
+dist/
+*.ipk
+node_modules/
+.env
+.env.*
+server.local.txt
+.agents/
+.claude/
+.grok/
+skills-lock.json
+app/webOSTVjs-*/

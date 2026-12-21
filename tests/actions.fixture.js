@@ -4,6 +4,8 @@ let allowed = true;
 const canOperate = () => allowed;
 const sent = [];
 const stamp = (n) => new Date(Date.now() - 60000 * n).toISOString();
+localStorage.setItem('lastRecap',JSON.stringify({from:Date.now()-7200000,until:Date.now(),count:3,
+  stories:['Needs input','Agent returned','Completed'].map((kind,i)=>({id:'t'+i,kind,time:Date.now()-(3-i)*1200000,priority:i}))}));
 const demo = {
   projects: ['Nightjar', 'Studio', 'Field notes', 'Archive'].map((title, i) => ({ id: 'p' + i, title })),
   threads: [
@@ -72,7 +74,9 @@ function projection(t) {
   return {
     thread: t,
     subagents: t.subagents || [],
-    runs: [...(t.activeRunId ? [{ id: t.activeRunId, status: 'running', ordinal: 1 }] : []), ...queue],
+    providerTurns:t.history?.map((r,i)=>({id:'turn'+i,runAttemptId:'a'+i,startedAt:r.startedAt,turnTokenUsage:{usageStatus:'complete',inputTokens:400+i,outputTokens:215}})),
+    attempts:t.history?.map((r,i)=>({id:'a'+i,runId:r.id})),
+    runs: t.history || [...(t.activeRunId ? [{ id: t.activeRunId, status: 'running', ordinal: 1 }] : []), ...queue],
     runtimeRequests: t.id === 't0' ? requests : [],
     visibleTurnItems: items.map((item) => ({ item })),
     plans,
@@ -201,6 +205,7 @@ function queued() {
 async function screenshot(name) {
   const mode =
     {
+      gallery: 'duty',
       dashboard: 'duty',
       approval: 'race',
       questions: 'cats',
@@ -219,6 +224,17 @@ async function screenshot(name) {
       'lineup-light': 'multi',
       'multi-light': 'multi',
     }[name] || name;
+  if(name==='observatory'){
+    for(const [i,t] of demo.threads.entries()){
+      t.providerInstanceId='sample';
+      t.history=Array.from({length:9+i},(_,j)=>{
+        const at=15+((i*23+j*j*15+i*j*5)%1300);
+        return {id:t.id+'-'+j,status:i===3&&j===0?'failed':'completed',startedAt:stamp(at),completedAt:stamp(at-10),
+          providerInstanceId:'sample',modelSelection:{model:['Juniper','Thistle','Heather'][i%3]}};
+      });
+      t.subagents=[{id:t.id+'-agent',startedAt:stamp(80),completedAt:i?stamp(35):null,status:i?'completed':'running'}];
+    }
+  }
   if (name === 'cat-alley-christmas') {
     christmas = true;
     previewAppearance();
@@ -245,6 +261,7 @@ async function screenshot(name) {
   }
   sceneId = dutyId = 't0';
   changeView(mode);
+  if (name === 'gallery') key(404);
   if (name === 'threads') switchView(false, 't0');
   if (['team-radio', 'focus', 'follow'].includes(name)) {
     openPeek('t0');
@@ -335,7 +352,7 @@ async function exercise() {
   key(39);
   key(13);
   checkGuide('footer', 'Scroll', 'Latest', 'List');
-  check($('#redKey').hidden && $('#greenKey').hidden, 'no unavailable shortcuts while reading');
+  check($('#redKey').hidden && !$('#greenKey').hidden, 'no unavailable shortcuts while reading');
   key(461);
   const targetThread = demo.threads[0];
   const setSettlement = (settled) => {
@@ -633,13 +650,23 @@ async function exercise() {
   if (document.activeElement.tagName === 'TEXTAREA') key(27);
   key(27);
   check(!actions.open, 'back to list');
+  t.pendingBackgroundTasks=[{kind:'subagent',taskId:'worker',childThreadId:'child',description:'Worker'}];
+  sceneId=t.id;
+  changeView('cats');
+  check(visibleJobs.find(j=>j.id===t.id).kittens.length===1,'linked kitten');
+  key(49);
+  await tick();
+  await tick();
+  check(actions.open && streams.has('child'),'kitten opens conversation');
+  key(461);key(461);
+  check(!streams.has('child') && memory('spots').size && memory('coats').has(t.id),'release kitten and keep memories');
   document.body.textContent = 'PASS all actions';
 }
 async function exerciseMulti() {
   changeView('cats');
-  key(404);
+  key(48);
   await tick();
-  check(view === 'multi' && streams.size === 4 && multi.threadId === 't0', 'Green opens four panes');
+  check(view === 'multi' && streams.size === 4 && multi.threadId === 't0', '0 opens four panes');
   checkGuide('footer', 'Pane', 'Focus', 'Choose', 'Back');
   const first = multi.threadId;
   key(39);
@@ -715,7 +742,7 @@ async function exerciseMulti() {
     streams.size === 3 && JSON.parse(localStorage.getItem('multiView')).fixed[1] === first,
     'saved lineup',
   );
-  key(404);
+  key(404);cards.children[0].click();
   check(view === 'duty' && !streams.size, 'no leaked subscriptions');
   const active = { id: 'a', status: 'running', updatedAt: stamp(1) };
   const waiting = { id: 'b', status: 'waiting', pendingRuntimeRequest: { id: 'q' } };
@@ -742,7 +769,7 @@ async function exerciseMulti() {
   check(view === 'duty', 'Back returns');
   document.body.textContent = 'PASS all actions';
 }
-setTimeout(async () => {
+window.addEventListener("load",()=>setTimeout(async () => {
   try {
     await document.fonts.ready;
     if (location.hash === '#exercise-multi') await exerciseMulti();
@@ -751,4 +778,4 @@ setTimeout(async () => {
   } catch (error) {
     document.body.textContent = 'FAIL ' + error.message + ' ' + error.stack;
   }
-}, 100);
+}, 100));

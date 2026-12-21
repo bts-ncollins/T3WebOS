@@ -1,0 +1,279 @@
+#tuned {
+  color: var(--accent);
+  font-size: 1.42vw;
+  font-weight: 800;
+}
+#gallery {
+  width: 78vw;
+  height: 93vh;
+  max-height: 93vh;
+  grid-template-columns: 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.galleryTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5vw 2vw;
+  background: linear-gradient(120deg, #172a53, #301f58);
+  color: white;
+}
+#galleryKeys {
+  font-size: 1.21vw;
+}
+#cards {
+  padding: 1.1vw 1.5vw;
+  display: grid;
+  gap: 1vw;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: auto;
+}
+#cards button {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  min-height: 0;
+  padding: 0.28vw;
+  margin: 0;
+  overflow: hidden;
+  scroll-margin: 1.6vw;
+}
+#cards button:focus {
+  outline: 0.21vw solid var(--mint);
+  outline-offset: 0.22vw;
+}
+#cards button:hover {
+  border-color: var(--ice);
+}
+#cards button div {
+  position: relative;
+  background: center/100% 100%;
+  border-radius: 0.5vw;
+}
+#cards button:focus div {
+  animation: pan 8s ease-in-out infinite alternate;
+}
+@keyframes pan {
+  from {
+    background-size: 100% 100%;
+  }
+  to {
+    background-size: 109% 109%;
+  }
+}
+#cards span {
+  position: absolute;
+  right: 0.55vw;
+  top: 0.55vw;
+  padding: 0.15vw 0.64vw;
+  border-radius: 1vw;
+  color: #071b13;
+  background: #7ff2c2;
+  font-size: 1vw;
+}
+#cards strong {
+  font-size: 1.39vw;
+  letter-spacing: -0.025em;
+  padding: 0.15vw 0.52vw 0;
+}
+#cards small {
+  display: block;
+  color: var(--subtle);
+  font-size: 1.08vw;
+  margin: 0 0.52vw 0.15vw;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.airport {
+  display: flex;
+  background: #020e16;
+  color: #ecfdff;
+}
+.airport canvas {
+  width: 55%;
+  height: 100%;
+}
+.flightBoard {
+  width: 45%;
+  padding: 2vh 3.5vw 0 0;
+}
+.tower {
+  font: 700 1.1vw Nunito;
+  letter-spacing: 0.19em;
+  color: #70dcca;
+}
+.flightBoard h2 {
+  font-size: 2.5vw;
+  margin: 0.4vh 0 1vh;
+}
+.flightBoard button {
+  display: grid;
+  grid-template-columns: 6vw 1fr auto;
+  gap: 0 0.6vw;
+  width: 100%;
+  background: #071a25;
+  border-left: 0.24vw solid var(--flight);
+  margin: 0.65vh 0;
+  padding: 0.85vh 1vw;
+  font-size: 1.36vw;
+  text-align: left;
+}
+.flightBoard button:is(:hover, [aria-pressed='true']) {
+  background: #112f3c;
+  outline: 0.13vw solid var(--flight);
+}
+.flightBoard strong,
+.flightBoard em {
+  color: var(--flight);
+  font: bold 1.35vw Nunito;
+  letter-spacing: 0.02em;
+}
+.flightBoard :is(small, span) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flightBoard small {
+  grid-column: 2/4;
+  color: #adced4;
+  font-size: 1.16vw;
+}
+.subtitles .flightBoard button {
+  padding-block: 0.25vh;
+}
+#returnOffer {
+  height: auto;
+  width: 47vw;
+  grid-template-columns: 1fr;
+  padding: 2.3vw;
+  background: radial-gradient(ellipse at top right, #35285e, transparent 60%), #0b101a;
+  color: white;
+}
+#returnOffer p {
+  color: #d9d0ff;
+}
+.recap {
+  --spot: #88dfaf;
+  background:
+    repeating-linear-gradient(65deg, #ffffff03 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-65deg, #ffffff04 0 1px, transparent 1px 4px), #160f19;
+  color: #fff3dc;
+  padding: 5vh 6.65vw;
+}
+.recap[data-kind='3'] {
+  --spot: #b6a6ff;
+}
+.stitches {
+  position: absolute;
+  width: 100%;
+  height: 29%;
+  bottom: 15vh;
+  left: 0;
+  pointer-events: none;
+}
+.subtitles .stitches {
+  display: none;
+}
+.recap[data-kind='0'] {
+  --spot: #ffce75;
+}
+.recap[data-kind='1'] {
+  --spot: #ff946d;
+}
+.recapTag {
+  letter-spacing: 0.15em;
+  font-weight: bold;
+  color: var(--spot);
+}
+.recap h2 {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 2.4vw;
+  margin: 3vh 0 1vh;
+  color: var(--spot);
+}
+.recapTitle {
+  position: relative;
+  z-index: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  line-height: 1.14;
+  font:
+    700 4.2vw/1.08 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  font-weight: 900;
+  padding: 0;
+  background: none;
+  text-align: left;
+}
+.recap p {
+  color: #d8c6b9;
+  margin: 1.5vh 0;
+  font-size: 1.3vw;
+}
+.moments {
+  display: flex;
+  gap: 0;
+  position: absolute;
+  bottom: 3.5vh;
+  width: 86.66vw;
+}
+.moments button {
+  flex: 1;
+  position: relative;
+  background: transparent;
+  text-align: center;
+  padding: 0.7vw 0.15vw;
+  color: #dfc9bb;
+  font-size: 1.32vw;
+}
+.moments button span {
+  display: block;
+  font-weight: 800;
+  font-size: 1.46vw;
+}
+.moments button:hover {
+  background: #ffffff17;
+}
+.moments button:before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 0.24vw;
+  background: #ffffff20;
+}
+.moments [data-phase='now'] {
+  color: var(--spot);
+  background: #ffffff16;
+}
+.moments [data-phase='past']:before,
+.moments [data-phase='now']:before {
+  background: var(--spot);
+}
+.moments [data-phase='now']:before {
+  width: var(--played);
+}
+.subtitles .moments {
+  display: none;
+}
+#feature {
+  height: 80vh;
+  overflow: hidden;
+  position: relative;
+}
+.subtitles #feature {
+  height: 64vh;
+}
+@media (prefers-reduced-motion: reduce) {
+  #cards button:focus div {
+    animation: none;
+  }
+}

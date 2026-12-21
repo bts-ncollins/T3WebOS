@@ -1,5 +1,40 @@
 'use strict';
 
+let forecast,
+  nextForecast = 0;
+function localSky() {
+  const config = tvSettings.climate;
+  if (config && Date.now() > nextForecast && !document.hidden) {
+    nextForecast = Date.now() + 15 * 60000;
+    const query = new URLSearchParams({
+      ...config,
+      current: 'weather_code,temperature_2m',
+      daily: 'sunrise,sunset',
+      timeformat: 'unixtime',
+      forecast_days: '1',
+    });
+    fetch('https://api.open-meteo.com/v1/forecast?' + query, {
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout(8000),
+    })
+      .then((r) => r.json())
+      .then(({ current, daily }) => {
+        forecast = {
+          code: current.weather_code,
+          temp: Math.round(current.temperature_2m),
+          dawn: daily.sunrise[0] * 1000,
+          dusk: daily.sunset[0] * 1000,
+          at: Date.now(),
+        };
+        if (dashboard && view === 'cats') draw();
+      })
+      .catch(() => {
+        nextForecast = Date.now() + 5 * 60000;
+      });
+  }
+  return forecast && Date.now() - forecast.at < 3600000 ? forecast : null;
+}
 // Each coat stays with its thread while the cat lives in the alley.
 const catCoats = [
   {
@@ -70,7 +105,56 @@ const catCoats = [
     tabby: true,
   },
 ];
-const alleyCoats = new Map();
+function memory(key) {
+  try {
+    return new Map(JSON.parse(localStorage.getItem(key) || '[]'));
+  } catch {
+    return new Map();
+  }
+}
+function remember(key, map) {
+  while (map.size > 200) map.delete(map.keys().next().value);
+  try {
+    localStorage.setItem(key, JSON.stringify([...map]));
+  } catch {}
+}
+const alleyCoats = memory('coats'),
+  spots = memory('spots'),
+  friends = memory('bonds');
+const bond = (a, b) => JSON.stringify([a.projectId || a.id, b.projectId || b.id].sort());
+const kittenCache = new Map();
+function litter(t, open) {
+  const kids = new Map();
+  for (const k of open)
+    if (k.lineage?.parentThreadId === t.id && k.lineage.relationshipToParent === 'subagent' && stateOf(k))
+      kids.set(k.id, { childThreadId: k.id, title: k.title, status: k.status });
+  for (const k of t.pendingBackgroundTasks || [])
+    if (k.kind === 'subagent' && k.childThreadId && !k.remoteChild)
+      kids.set(k.childThreadId, { childThreadId: k.childThreadId, title: k.description, status: 'pending' });
+  // Some providers expose their linked children only on the parent projection.
+  let cached = kittenCache.get(t.id);
+  if (typeof api === 'function' && (!cached || Date.now() - cached.at > 30000)) {
+    const item = { at: Date.now(), kids: cached?.kids || [] };
+    kittenCache.set(t.id, item);
+    if (kittenCache.size > 60) kittenCache.delete(kittenCache.keys().next().value);
+    api('orchestration/threads/' + encodeURIComponent(t.id) + '/bounded?compactTurnItems=1')
+      .then(({ projection }) => {
+        const next = (projection.subagents || [])
+          .filter(
+            (a) => a.childThreadId && !a.remoteChild && ['running', 'pending', 'waiting'].includes(a.status),
+          )
+          .map(({ childThreadId, title, status }) => ({ childThreadId, title, status }));
+        if (JSON.stringify(item.kids) === JSON.stringify(next)) return;
+        item.kids = next;
+        if (!document.hidden && dashboard && view === 'cats') draw();
+      })
+      .catch(() => {
+        item.kids = [];
+      });
+  }
+  for (const a of cached?.kids || []) kids.set(a.childThreadId, a);
+  return [...kids.values()];
+}
 function alleyCat(index) {
   if (index < catCoats.length) return catCoats[index];
   const extra = [
@@ -102,6 +186,7 @@ function alleyRoster(active, recent) {
     alleyCoats.set(id, coat);
     used.add(coat);
   }
+  if (eligible.size) remember('coats', alleyCoats);
   // Preserve positions during handovers. Fill earlier streets with live work first.
   const ordered = Array.from(alleyCoats.keys(), (id) => eligible.get(id));
   for (let i = 6; i < ordered.length; i++) {
@@ -509,7 +594,14 @@ function createCatAlley(surface) {
           oval(3, -5, 3, 3, '#ffe697');
         });
       }
-      head(c, nap, eat, hello);
+      head(c, nap, c.wash ? 0.5 : eat, hello);
+      if (c.tap || c.wash) {
+        const x = c.wash ? 79 : 119 + Math.abs(sin(clock * 7)) * 13,
+          h = c.wash ? -85 + sin(clock * 8) * 14 : -65;
+        shape('M42 -44Q60 -26 ' + x + ' ' + h, null, ink, 20);
+        shape('M42 -44Q60 -26 ' + x + ' ' + h, null, p.fur, 16);
+        oval(x, h, 12, 10, p.bib);
+      }
     });
     if (nap > 0.72) {
       for (let i = 0; i < 3; i++) {
@@ -540,13 +632,17 @@ function createCatAlley(surface) {
   }
   function walk(c, x, y) {
     const from = c.route.at(-1) || c;
-    move(c, x, y, Math.max(0.23, Math.hypot(x - from.x, y - from.y) / 173));
+    move(c, x, y, Math.max(0.23, Math.hypot(x - from.x, y - from.y) / (c.cat.long ? 145 : 188)));
   }
   function descend(c) {
     if (c.y < ground) move(c, c.x < 800 ? 492 : 1108, ground, 0.94);
   }
   function goHome(c) {
     const spot = seat(c.seat);
+    if (round % 3 === 0) {
+      spots.set(c.cat.name, c.seat);
+      remember('spots', spots);
+    }
     if (spot.y < ground) {
       walk(c, spot.x < 800 ? 505 : 1095, ground);
       move(c, spot.x, spot.y, 0.93);
@@ -585,7 +681,7 @@ function createCatAlley(surface) {
   // A pair descends, meets on the paving and swaps destinations. A lone
   // explorer visits both heights and the bowl, leaving occupied beds alone.
   function plan() {
-    const awake = cats.filter((c) => c.state);
+    const awake = cats.filter((c) => c.state && !c.wash && !c.tap);
     if (!awake.length) return;
     const first = awake[round % awake.length];
     if (awake.length === 1) {
@@ -598,8 +694,10 @@ function createCatAlley(surface) {
       first.seat = next;
       goHome(first);
     } else {
-      const other =
-        awake[(round + 1 + (Math.floor(round / awake.length) % (awake.length - 1))) % awake.length];
+      const choices = awake.filter((c) => c !== first);
+      if (round % 2)
+        choices.sort((a, b) => (friends.get(bond(first, b)) || 0) - (friends.get(bond(first, a)) || 0));
+      const other = choices[round % 2 ? 0 : (round / 2) % choices.length];
       const pair = [first, other].sort((a, b) => a.x - b.x);
       const mid = round % 2 ? 1210 : 390;
       pair.forEach((c, i) => {
@@ -620,6 +718,9 @@ function createCatAlley(surface) {
       meeting.greeting = true;
       meeting.time += dt;
       if (meeting.time > 1.8) {
+        const key = bond(left, right);
+        friends.set(key, Math.min(99, (friends.get(key) || 0) + 1));
+        remember('bonds', friends);
         // On a two-cat street take turns exploring the opposite ledge.
         if (cats.length === 2) {
           left.seat = round % 2 ? 2 : 1;
@@ -643,8 +744,16 @@ function createCatAlley(surface) {
     for (const c of cats) {
       travel(c, dt);
       const settled = !c.route.length && !meeting?.cats.includes(c);
+      c.tap = settled && c.state === 'waiting' && clock % 11 > 6;
+      c.wash = settled && c.longRun && c.state === 'running' && (clock + c.seed) % 15 < 4;
       const eating =
-        settled && c.state && c.y === ground && Math.abs(800 - c.x) < 140 && sin(clock * 1.5 + c.seed) > 0.05;
+        !c.tap &&
+        !c.wash &&
+        settled &&
+        c.state &&
+        c.y === ground &&
+        Math.abs(800 - c.x) < 140 &&
+        sin(clock * 1.5 + c.seed) > 0.05;
       c.eat = mix(c.eat, eating ? 1 : 0, 1 - Math.exp(-dt * 7));
       c.nap = mix(c.nap, !c.state && settled ? 1 : 0, 1 - Math.exp(-dt * 4));
     }
@@ -672,13 +781,39 @@ function createCatAlley(surface) {
         air: 0,
         pitch: 0,
       };
+      if (job.failed && !c.failed) c.fellAt = still ? -1 : clock;
       return Object.assign(c, job);
     });
-    if (changed || still)
+    if (changed || still || cats.some((c) => c.resting !== !c.state)) {
+      const free = new Set([0, 1, 2, 3, 4, 5]);
+      if (cats.some((c) => !c.state) && cats.filter((c) => c.state).length <= 4) {
+        free.delete(1);
+        free.delete(3);
+      }
+      meeting = null;
       cats.forEach((c, i) => {
-        c.seat = i;
-        Object.assign(c, seat(i), { route: [], walk: 0, air: 0, pitch: 0, eat: 0, nap: c.state ? 0 : 1 });
+        c.resting = !c.state;
+        const fav = spots.get(c.cat.name);
+        c.seat = !c.state ? i : free.has(fav) ? fav : free.has(i) ? i : free.values().next().value;
+        if (c.state) free.delete(c.seat);
+        if (!spots.has(c.cat.name)) spots.set(c.cat.name, c.seat);
+        Object.assign(c, seat(c.seat), {
+          route: [],
+          walk: 0,
+          air: 0,
+          pitch: 0,
+          eat: 0,
+          nap: c.state ? 0 : 1,
+        });
       });
+      remember('spots', spots);
+      const beds = cats.filter((c) => !c.state);
+      beds.forEach((c, i) => {
+        c.x = 800 + (i - (beds.length - 1) / 2) * 214;
+        c.y = 541;
+        c.dir = c.x < 800 ? 1 : -1;
+      });
+    }
     if (still) meeting = null;
     if (meeting?.cats.some((c) => !c.state)) {
       for (const c of meeting.cats) {
@@ -714,12 +849,140 @@ function createCatAlley(surface) {
       }
     });
   }
+  let kittens = [];
+  function nursery(c) {
+    for (const [i, agent] of (c.kittens || []).slice(0, 4).entries()) {
+      const x = Math.max(60, Math.min(1540, c.x + (i % 2 ? -1 : 1) * (111 + Math.floor(i / 2) * 67) * scale));
+      const y = c.y + 24 - Math.max(0, sin(clock * 4 + i)) * 14;
+      local(x, y, 0, () => {
+        g.scale(0.43, 0.43);
+        cat({
+          ...c,
+          dir: x > c.x ? -1 : 1,
+          x: 0,
+          y: 0,
+          nap: 0,
+          wash: false,
+          tap: false,
+          walk: 0.5,
+          step: clock * 6,
+        });
+      });
+      kittens.push({ x, y: y - 30, agent, parent: c.id });
+    }
+  }
+  function streetLife() {
+    const date = new Date(),
+      month = date.getMonth(),
+      day = date.getDate(),
+      hour = date.getHours();
+    const season = Math.floor(((month + 1) % 12) / 3);
+    const sky = localSky();
+    const daylight = sky
+      ? Math.max(0, sin(((Date.now() - sky.dawn) * pi) / (sky.dusk - sky.dawn))) * (sky.code >= 3 ? 0.5 : 1)
+      : Math.max(0, sin(((hour - 6) * pi) / 12));
+    if (sky) {
+      g.fillStyle = '#fff';
+      g.font = 'bold 20px Nunito';
+      g.textAlign = 'right';
+      g.fillText(sky.temp + '°C   ·   Open-Meteo', 1564, 47);
+    }
+    if (daylight) {
+      g.globalAlpha = daylight;
+      g.fillStyle = gradient(0, 445, '#84cfff80', '#ffd2853a', '#ffd28500');
+      g.fillRect(0, 0, 1600, 445);
+      g.globalAlpha = 1;
+    }
+    if (!christmas) {
+      const flurries = sky && ((sky.code >= 71 && sky.code <= 77) || [85, 86].includes(sky.code));
+      if (flurries) snow();
+      const rain = sky ? sky.code >= 51 && !flurries : (day + hour + month) % 5 === 0;
+      for (let i = 0; i < 48; i++) {
+        const x = (i * 239 + sin(clock + i) * 24) % 1600,
+          y = (i * 107 + clock * (rain ? 255 : 30)) % 534;
+        if (rain) {
+          g.fillStyle = '#bde2ff77';
+          g.fillRect(x, y, 1.6, 17);
+        } else if (!sky || season !== 0)
+          oval(
+            x,
+            y,
+            season === 0 ? 2 : 5,
+            2,
+            ['#ffffffaa', '#ffbfdaab', '#ffdf6c77', '#ff9755aa'][season],
+            clock + i,
+          );
+      }
+    }
+    const festival =
+      christmas || (month === 11 && day === 25)
+        ? 'Merry Christmas'
+        : month === 0 && day === 1
+          ? 'Happy New Year'
+          : month === 9 && day === 31
+            ? 'Happy Halloween'
+            : month === 1 && day === 14
+              ? 'Happy Valentine’s Day'
+              : '';
+    if (festival) {
+      g.fillStyle = '#ffebad';
+      g.font = 'bold 23px Nunito';
+      g.textAlign = 'left';
+      g.fillText(festival, 45, 53);
+    }
+    const beds = cats.filter((c) => !c.state);
+    if (beds.length) {
+      const w = beds.length * 214 + 42;
+      local(800 - w / 2, 420, 0, () => {
+        g.fillStyle = '#43243d';
+        g.fillRect(0, 0, w, 132);
+        g.fillStyle = gradient(0, 115, '#ffc86c', '#952d38');
+        g.fillRect(10, 0, w - 20, 118);
+        for (let i = 0; i < w - 18; i += 24) {
+          g.fillStyle = (i / 24) % 2 ? '#b04650' : '#ffdea5';
+          g.fillRect(i, -24, 24, 28);
+          oval(i + 12, 4, 12, 10, g.fillStyle);
+        }
+        g.fillStyle = ink;
+        g.fillRect(w / 2 - 76, -59, 152, 35);
+        g.fillStyle = '#ffd690';
+        g.font = 'bold 23px Nunito';
+        g.textAlign = 'center';
+        g.fillText('Cat Café', w / 2, -34);
+      });
+    }
+    for (const c of cats) {
+      if (c.tap || (still && c.state === 'waiting'))
+        local(c.x + c.dir * 132 * scale, c.y - 122 * scale, 0, () => {
+          g.fillStyle = '#4a3047';
+          g.fillRect(-11, -8, 88, 110);
+          g.fillStyle = '#ffce77';
+          for (const x of [0, 35]) for (const y of [0, 47]) g.fillRect(x, y, 30, 43);
+          glow(0, 55, 40, '#ffd16777');
+        });
+      if (c.failed)
+        local(
+          c.x - 100,
+          c.y - 3,
+          -1.35 * Math.min(1, Math.max(0, (clock - c.fellAt) * 1.8)) + sin(clock * 4) * 0.06,
+          () => {
+            shape('M-15 0L-22 -36H22L15 0Z', '#de724e', ink, 3);
+            g.fillStyle = '#ffa05a';
+            g.fillRect(-25, -40, 50, 9);
+            oval(-10, -52, 9, 17, '#89c979', -0.6);
+            oval(8, -51, 8, 18, '#56a784', 0.5);
+            oval(0, -75, 12, 12, '#ff89ab');
+          },
+        );
+    }
+  }
   function paint(dt) {
     if (!still) advance(dt);
     g.save();
     g.setTransform(1, 0, 0, 1.25, 0, 0);
     g.clearRect(0, 0, 1600, 720);
     g.drawImage(stage, 0, 0);
+    streetLife();
     if (christmas) {
       g.drawImage(trim, 0, 0);
       snow();
@@ -738,8 +1001,29 @@ function createCatAlley(surface) {
       oval(c.x, base, 72 * scale, 6, '#120d2188');
     }
     const order = cats.slice().sort((a, b) => a.y - b.y);
-    for (const c of order) cat(c);
-    bowl();
+    kittens = [];
+    for (const c of order) {
+      cat(c);
+      nursery(c);
+    }
+    if (!cats.some((c) => !c.state)) bowl();
+    const ari = cats.find((c) => c.cat.long);
+    if (ari && peek.open && peek.dataset.mode === 'peek' && !still && clock % 42 < 9)
+      local(-110 + (clock % 42) * 202, 635, 0, () => {
+        g.scale(0.54, 0.54);
+        cat({
+          ...ari,
+          x: 0,
+          y: 0,
+          step: clock * 8,
+          dir: 1,
+          walk: 1,
+          nap: 0,
+          eat: 0,
+          tap: false,
+          wash: false,
+        });
+      });
     if (meeting?.greeting)
       local(meeting.mid, ground - 155 * scale - meeting.time * 28, 0, () => {
         g.globalAlpha = sin((pi * meeting.time) / 1.8);
@@ -749,9 +1033,44 @@ function createCatAlley(surface) {
     g.restore();
   }
   function hit(x, y) {
+    const kitten = kittens.find((k) => Math.hypot(k.x - x * 1600, k.y - y * 720) < 48);
+    if (kitten) return kitten;
     const distance = (c) => Math.hypot(c.x - x * 1600, c.y - 77 * scale - y * 720);
     const closest = cats.slice().sort((a, b) => distance(a) - distance(b))[0];
     if (closest && distance(closest) < 135 * scale) return closest.id;
   }
-  return { update, paint, hit };
+  // Reuse the same coats, markings and blinks in the news studio.
+  function present(time, lead) {
+    clock = time;
+    g.clearRect(0, 0, 800, 460);
+    for (const i of [0, 1]) {
+      const p = catCoats[i];
+      local(i ? 555 : 232, 360, 0, () => {
+        const size = i ? 2.25 : 2.65;
+        g.scale(size, size);
+        oval(0, -4, 49, 57, p.fur);
+        oval(0, 0, 34, 46, p.bib);
+        local(-52, 37, 0, () =>
+          head({ cat: p, bob: lead === i ? sin(time * 6) * 1.2 : 0, seed: i * 2 }, 0, 0, 0),
+        );
+        shape('M-30 -19L0 -8L30 -19L29 5L0 -6L-29 5Z', p.tag, ink, 1.5);
+        oval(0, -7, 6, 7, p.shade);
+      });
+    }
+    g.fillStyle = '#122846';
+    g.fillRect(0, 377, 800, 83);
+    g.fillStyle = '#50d2ed';
+    g.fillRect(0, 377, 800, 5);
+    for (const [i, x] of [232, 555].entries()) {
+      for (const j of [-1, 1]) oval(x + j * 55, 381, 34, 15, catCoats[i].bib);
+      g.fillStyle = lead === i ? '#a5f9fc' : '#9eb3ce';
+      g.font = 'bold 31px Nunito';
+      g.textAlign = 'center';
+      g.fillText(catCoats[i].name, x, 436);
+      if (i === lead) oval(x - 98, 424, 8, 8, '#74ffe7');
+    }
+    shape('M396 377V325L370 301', null, '#060f1b', 12);
+    oval(361, 294, 26, 18, '#070f1a', 0.6);
+  }
+  return { update, paint, hit, present };
 }

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src http://localhost:3773 ws://localhost:3773; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.open-meteo.com http://localhost:3773 ws://localhost:3773; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>T3 Code</title>
   <link rel="preload" href="Nunito.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="styles.css">
@@ -10,9 +10,12 @@
   <link rel="stylesheet" href="actions.css">
   <link rel="stylesheet" href="multi.css">
   <link rel="stylesheet" href="remote.css">
+  <link rel="stylesheet" href="gallery.css">
+  <link rel="stylesheet" href="observatory.css">
+  <link rel="stylesheet" href="bulletin.css">
 </head>
 <body>
-  <header><strong><b aria-label="T3"></b> Code</strong><button id="home" hidden>On duty</button><button id="cityTab" hidden>Cityscape</button><button id="waterTab" hidden>Deep Water</button><button id="raceTab" hidden>Monaco</button><button id="catsTab" hidden>Cat Alley</button><button id="multiTab" hidden>Multi-view</button><button id="browse" hidden>Threads</button><span id="activity"></span><output id="status">Connecting</output></header>
+  <header><strong><b aria-label="T3"></b> Code</strong><button id="dashboards" aria-haspopup="dialog" hidden>▦ &nbsp; Dashboards</button><span id="tuned"></span><button id="multiTab" hidden>Multi-view</button><button id="browse" hidden>Threads</button><span id="activity"></span><output id="status">Connecting</output></header>
   <form hidden>
     <h1>Connect to T3 Code</h1>
     <p>localhost:3773 &nbsp; / &nbsp; LG C4</p>
@@ -49,6 +52,14 @@
     <div id="summary"></div>
     <div id="entries"></div>
   </div>
+  <dialog class="modal" id="gallery" aria-label="Dashboards">
+    <div class="galleryTitle"><strong>▦ &nbsp; Dashboards</strong><div class="guide" id="galleryKeys"></div></div>
+    <div id="cards"></div>
+  </dialog>
+  <dialog id="returnOffer" class="modal" aria-label="While You Were Away">
+    <strong>While You Were Away</strong><p></p><div class="guide" id="offerKeys"></div>
+  </dialog>
+  <div id="feature" hidden></div>
   <div id="multi" aria-label="Multi-view" hidden></div>
   <dialog class="modal" id="lineup" aria-labelledby="lineupTitle">
     <div class="modalRail" id="lineupRail">
@@ -160,14 +171,14 @@
       <div class="modalStatus guide" id="themeKeys"></div>
     </div>
   </dialog>
-  <script src="remote.js"></script>
+  <script src="settings.js"></script><script src="remote.js"></script>
   <script src="appearance.js"></script>
   <script src="client.js"></script>
   <script src="dashboard.js"></script>
   <script src="water.js"></script>
   <script src="monaco.js"></script>
-  <script src="cats.js"></script><script src="scenes.js"></script>
+  <script src="cats.js"></script><script src="gallery.js"></script><script src="scenes.js"></script>
   <script src="skyline.js"></script><script src="conversation.js"></script><script src="peek.js"></script>
-  <script src="interactions.js"></script><script src="actions.js"></script><script src="multi.js"></script><script src="main.js"></script>
+  <script src="interactions.js"></script><script src="actions.js"></script><script src="multi.js"></script><script src="bulletin.js"></script><script src="airport.js"></script><script src="history.js"></script><script src="recap.js"></script><script src="observatory.js"></script><script src="main.js"></script>
 </body>
 </html>

@@ -27,7 +27,7 @@ test(
           '--user-data-dir=' + join(temp, 'profile'),
           '--window-size=1920,1080',
           '--force-prefers-reduced-motion',
-          '--virtual-time-budget=2500',
+          '--virtual-time-budget=4500',
           '--dump-dom',
           pathToFileURL(join(app, 'index.html')).href,
         ],

@@ -1,9 +1,8 @@
 'use strict';
 
-const tabs = { duty: 'home', city: 'cityTab', water: 'waterTab', race: 'raceTab', cats: 'catsTab' };
-const views = Object.keys(tabs);
+const views = Object.keys(catalogue);
 const storedView = localStorage.getItem('dashboardView');
-let view = views.includes(storedView) || storedView === 'multi' ? storedView : 'duty';
+let view = Object.hasOwn(catalogue, storedView) || storedView === 'multi' ? storedView : 'duty';
 const scene = document.getElementById('scene');
 const surface = scene.querySelector('canvas');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -15,37 +14,26 @@ let renderer,
   sceneId,
   visibleJobs = [];
 
-for (const [name, id] of Object.entries(tabs)) {
-  document.getElementById(id).onclick = () => changeView(name);
-}
-
 function changeView(name) {
+  if (name !== 'multi') localStorage.setItem('lastScene', name);
+  editions[name]?.enter?.(view);
   view = name;
   localStorage.setItem('dashboardView', view);
   if (dashboard) draw();
   else switchView(true);
 }
 
-function nextView(followingScene = false) {
-  // Follow cycles scenery behind one caption stream. Multi-view has its own streams.
-  if (view === 'cats' && !followingScene) return 'multi';
-  return views[(views.indexOf(view) + 1) % views.length];
-}
-
-function nextViewLabel(followingScene) {
-  return document.getElementById(tabs[nextView(followingScene)] || 'multiTab').textContent;
-}
-
-function cycleView() {
-  const next = nextView(peek.open);
-  if (next === 'multi') return multi.enter();
-  changeView(next);
-}
-
 function showView() {
   clearTimeout(catExpiry);
-  for (const [name, id] of Object.entries(tabs)) {
-    document.getElementById(id).setAttribute('aria-pressed', String(dashboard && view === name));
+  $('#dashboards').setAttribute('aria-pressed', String(dashboard && view !== 'multi'));
+  $('#tuned').textContent = dashboard ? catalogue[view]?.[0] || '' : '';
+  const feature = dashboard && editions[view];
+  $('#feature').hidden = !feature;
+  if (currentEdition !== feature) {
+    currentEdition?.stop?.();
+    currentEdition = feature;
+    $('#feature').replaceChildren();
+    $('#feature').className = view;
   }
   $('#browse').setAttribute('aria-pressed', String(!dashboard));
   multi.setVisible(dashboard && view === 'multi');
@@ -90,7 +78,14 @@ function showScene(open) {
   const now = Date.now();
   const alley = view === 'cats';
   const size = pageSize();
-  const { active, recent } = dashboardData(open, now, alley ? 0.5 : hours);
+  const parents = alley
+    ? open.filter(
+        (t) =>
+          t.lineage?.relationshipToParent !== 'subagent' ||
+          !open.some((p) => p.id === t.lineage.parentThreadId && stateOf(p)),
+      )
+    : open;
+  const { active, recent } = dashboardData(parents, now, alley ? 0.5 : hours);
   if (alley && recent.length) {
     const expiry = Date.parse(recent.at(-1).latestRunCompletedAt) + 30 * 60000;
     catExpiry = setTimeout(
@@ -132,6 +127,10 @@ function showScene(open) {
       selected: thread.id === (peek.open ? selected : sceneId),
       peeking: peek.open && peek.dataset.mode === 'peek',
       cat,
+      projectId: thread.projectId,
+      kittens: alley && state ? litter(thread, open) : [],
+      longRun: now - Date.parse(when) >= 15 * minute,
+      failed: thread.status === 'failed',
       color: cat ? cat.tag : state === 'waiting' ? pitColor : carColors[i],
       number: String(page * size + i + 1).padStart(2, '0'),
     };
@@ -139,7 +138,10 @@ function showScene(open) {
   const current = visibleJobs.find((j) => j.selected);
   scene.dataset.radio =
     alley && current
-      ? current.cat.name + '  /  ' + current.cat.breed
+      ? current.cat.name +
+        '  /  ' +
+        current.cat.breed +
+        (current.kittens.length ? '  ·  ' + current.kittens.length + ' kittens' : '')
       : current
         ? view === 'race'
           ? 'MONACO  /  ' +
@@ -176,9 +178,12 @@ function showScene(open) {
       return b;
     }),
   );
-  screenKeys(candidates.length > 1 && ['← →', 'Thread'],
+  screenKeys(
+    candidates.length > 1 && ['← →', 'Thread'],
     pages > 1 && ['↑ ↓', 'Page ' + (page + 1) + '/' + pages],
-    current && ['OK', view === 'race' ? 'Team Radio' : 'Peek']);
+    current?.kittens.length && ['1', 'Kitten'],
+    current && ['OK', view === 'race' ? 'Team Radio' : 'Peek'],
+  );
   if (!renderer) {
     renderer = alley
       ? createCatAlley(surface)
@@ -208,12 +213,16 @@ function subjectAt(event) {
     (event.clientY - bounds.top) / bounds.height,
   );
 }
-surface.onpointermove = event => {
+surface.onpointermove = (event) => {
   surface.style.cursor = subjectAt(event) ? 'pointer' : 'default';
 };
 surface.onclick = (event) => {
   const id = subjectAt(event);
-  if (id) openJob(id);
+  if (id?.agent) {
+    sceneId = id.parent;
+    draw();
+    actions.kitten(id.parent, id.agent);
+  } else if (id) openJob(id);
 };
 
 function sceneKey(key) {

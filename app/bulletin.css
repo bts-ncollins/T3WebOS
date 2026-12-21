@@ -1,0 +1,172 @@
+.bulletin {
+  background: #020919;
+  color: #fff;
+}
+.desk {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 53% 47%;
+  grid-template-rows: 13% 55% 19% 13%;
+  background:
+    linear-gradient(103deg, #0c2952 0%, #04142a 52%, transparent 52.1%),
+    repeating-linear-gradient(90deg, #173257 0 2px, transparent 2px 12vw),
+    linear-gradient(#03091e, #125da0 65%, #021224 66%);
+}
+.newsLogo,
+.ticker,
+.newsChart {
+  display: flex;
+  align-items: center;
+  grid-column: 1/3;
+  gap: 2vw;
+  padding: 0 4vw;
+}
+.newsLogo {
+  grid-row: 1;
+  font-size: 1.65vw;
+  background: #02091c;
+  letter-spacing: 0.13em;
+  font-weight: 900;
+}
+.newsLogo:before {
+  content: '';
+  background: #75ffff;
+  width: 0.9vw;
+  height: 0.9vw;
+  border-radius: 50%;
+  box-shadow: 0 0 1vw #6fe9ff;
+}
+.newsLogo span {
+  margin-left: auto;
+  letter-spacing: 0;
+  font-weight: 600;
+  color: #bfcff1;
+}
+.desk canvas {
+  grid-area: 2/2;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+}
+.newsCopy,
+.newsCopy:hover {
+  grid-area: 2/1;
+  background: none;
+  text-align: left;
+  padding: 0 2.3vw 0 4vw;
+  overflow: hidden;
+}
+.newsCopy div,
+.newsChart > div:first-child {
+  letter-spacing: 0.13em;
+  font-weight: 900;
+  font-size: 1.25vw;
+  color: #80ecff;
+}
+.newsCopy h1 {
+  font: 900 3.8vw/1.03 Nunito;
+  letter-spacing: -0.045em;
+  margin: 1.15vw 0;
+}
+.newsCopy p {
+  font-size: 1.75vw;
+  line-height: 1.27;
+  color: #daedff;
+  margin: 0;
+}
+.newsCopy :is(h1, p) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.newsChart {
+  grid-row: 3;
+  background: #112645;
+  border-top: 0.24vw solid #57bfff;
+}
+.newsChart > div:first-child {
+  width: 13vw;
+  line-height: 1.25;
+}
+.newsChart h2 {
+  font-size: 2vw;
+}
+.newsBar {
+  position: relative;
+  font-weight: bold;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  padding: 0 2.75vw 0.86vw 0;
+  flex: 1;
+  max-width: 20vw;
+  font-size: 1.5vw;
+}
+.newsBar span {
+  position: absolute;
+  right: 0;
+}
+.newsBar:after,
+.newsBar:before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 0.55vw;
+  background: #2a4161;
+  width: 100%;
+}
+.newsBar:after {
+  width: var(--value);
+  background: repeating-linear-gradient(90deg, #76e6ff 0 0.42vw, transparent 0.42vw 0.53vw);
+  transform-origin: left;
+}
+.ticker {
+  grid-row: 4;
+  background: #dbeeff;
+  color: #0d2244;
+}
+.ticker strong {
+  font-size: 1.7vw;
+  letter-spacing: 0;
+}
+.ticker strong + strong {
+  margin-right: auto;
+}
+.ticker button {
+  background: #c0ddf8;
+  padding: 0.35vw 1vw;
+  font-weight: 800;
+}
+.ticker button:hover {
+  background: white;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .newsCopy {
+    animation: report 0.55s both;
+  }
+  .newsBar:after {
+    animation: tally 1s both;
+  }
+  @keyframes report {
+    from {
+      opacity: 0;
+      transform: translateY(1.8vw);
+    }
+  }
+  @keyframes tally {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}
+.subtitles .newsCopy h1 {
+  font-size: 3vw;
+}
+.subtitles .newsCopy p {
+  font-size: 1.4vw;
+}

@@ -1,5 +1,6 @@
 'use strict';
 
+function openDashboards() { openGallery(); }
 // Direction hints change with focus. The four colour keys stay in remote order.
 function keyGuide(id, ...entries) {
   const bar = document.getElementById(id);
@@ -24,11 +25,11 @@ function screenKeys(...entries) {
   $('#appearance span').textContent = dashboard && view === 'cats' ? 'Theme & season' : 'Theme';
   $('#redKey').hidden = reading && !dashboard;
   $('#redKey span').textContent = dashboard ? 'Threads' : 'Dashboard';
-  $('#greenKey').hidden = !dashboard;
-  if (dashboard) $('#greenKey span').textContent = nextViewLabel();
+  $('#greenKey').hidden = false;
+  $('#greenKey span').textContent = 'Dashboards';
 }
 
 document.getElementById('redKey').onclick = () => dashboard ? $('#browse').click() : switchView(true);
-document.getElementById('greenKey').onclick = () => cycleView();
-document.getElementById('readerGreen').onclick = () => peekKey(404);
+document.getElementById('greenKey').onclick = openDashboards;
+document.getElementById('readerGreen').onclick = openDashboards;
 document.getElementById('readerTheme').onclick = () => openPicker();

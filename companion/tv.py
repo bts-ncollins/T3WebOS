@@ -47,7 +47,7 @@ class TV:
         cert = hashlib.sha256(ws.socket.getpeercert(binary_form=True)).hexdigest()
         payload = {
             "forcePairing": False, "pairingType": "PROMPT",
-            "manifest": {"manifestVersion": 1, "appVersion": "0.6.3",
+            "manifest": {"manifestVersion": 1, "appVersion": "0.10.1",
                          "permissions": ["WRITE_NOTIFICATION_TOAST"]},
         }
         if self.store.exists():

@@ -118,7 +118,8 @@ function draw() {
   actions.update(waiting);
   showView();
   if (dashboard) {
-    if (view === 'multi') multi.draw(open);
+    if (currentEdition) currentEdition.show(open);
+    else if (view === 'multi') multi.draw(open);
     else if (view === 'city') showCity(open,running,waiting);
     else if (view === 'duty') showDashboard(open);
     else showScene(open);
@@ -184,6 +185,7 @@ function snapshot(data) {
   projects = new Map(data.projects.map(p => [p.id, p.title]));
   threads = data.threads;
   draw();
+  recap.returned(threads);
 }
 
 function change(item) {
@@ -229,8 +231,11 @@ form.onsubmit = async event => {
 document.addEventListener('keydown', event => {
   if (!token) return;
   const key = event.keyCode;
+  if(recap.prompt.open){event.preventDefault();if(!event.repeat)recap.respond(key);return;}
+  if (gallery.open) {event.preventDefault(); galleryKey(key,event.repeat); return;}
   if (multi.editing) { multi.editKey(event); return; }
   if (!picker.open && actions.key(event)) return;
+  if (!picker.open && key===404) {event.preventDefault();if(!event.repeat)openGallery();return;}
   if (peek.open && !picker.open && [13,27,37,38,39,40,461,403,404].includes(key)) {
     event.preventDefault();
     if (!event.repeat || key === 38 || key === 40) peekKey(key);
@@ -242,7 +247,12 @@ document.addEventListener('keydown', event => {
     return;
   }
   if (!peek.open && multi.key(event)) return;
-  if (dashboard && key === 404) { event.preventDefault(); if (!event.repeat) cycleView(); return; }
+  if(dashboard && view==='cats' && key===49) {
+    const agent=visibleJobs.find(j=>j.id===sceneId)?.kittens[0];
+    if(agent) actions.kitten(sceneId,agent);
+    return;
+  }
+  if (!peek.open && currentEdition && currentEdition.key(key)) {event.preventDefault();return;}
   if (dashboard && key === 403) { event.preventDefault(); if (!event.repeat) $('#browse').click(); return; }
   if (dashboard) {
     if ([13,37,38,39,40].includes(key)) { event.preventDefault(); if (view==='city') cityKey(key); else if (view==='duty') dashboardKey(key); else sceneKey(key); }
@@ -273,6 +283,8 @@ document.addEventListener('keydown', event => {
 document.addEventListener('visibilitychange', () => {
   if (!token) return;
   if (document.hidden) {
+    recap.leave(threads);
+    if (gallery.open) gallery.close();
     multi.suspend();
     stopShell?.(); stopThread?.(); clearTimeout(refreshTimer); refreshTimer = null;
   } else {

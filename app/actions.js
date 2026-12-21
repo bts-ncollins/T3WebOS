@@ -172,7 +172,7 @@ const actions = (() => {
     activeTab()?.focus({ preventScroll: true });
   }
 
-  async function load(id, preferred) {
+  async function load(id, preferred, kitten) {
     stopReader();
     const turn = ++revision;
     threadId = id;
@@ -197,8 +197,11 @@ const actions = (() => {
       if (!latest) return show('inbox');
       if (isSettled(latest) !== shellSettled) return load(id, preferred);
       state = data;
+      if (kitten && !state.conversations.some(a=>a.childThreadId===kitten.childThreadId))
+        state.conversations.unshift(kitten);
       menu();
       show(preferred || (!state.settled && (count() || needsInput(latest)) ? 'review' : 'write'));
+      if (kitten) [...content.querySelectorAll('button')].find(b=>b.dataset.child===kitten.childThreadId)?.click();
     } catch {
       if (turn !== revision) return;
       content.replaceChildren();
@@ -808,7 +811,7 @@ const actions = (() => {
         const linked = agent.childThreadId && agent.childThreadId !== threadId && !agent.remoteChild;
         const name = agent.title || agent.driver || 'Sub-agent';
         button((linked ? 'Read' : 'Summary') + '  ·  ' + name + '  ·  ' + agent.status,
-          el => readAgent(agent, el), 'ice');
+          el => readAgent(agent, el), 'ice').dataset.child = agent.childThreadId || '';
       }
     }
     heading(active ? 'Live   /   ' + active.status : 'No active run', 'mint');
@@ -1172,6 +1175,11 @@ const actions = (() => {
     return true;
   }
   return {
+    kitten(parent,agent) {
+      if(dialog.open)return;
+      dialog.showModal();
+      load(parent,'runs',agent);
+    },
     get open() {
       return dialog.open;
     },

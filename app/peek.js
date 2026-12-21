@@ -25,7 +25,7 @@ function openPeek(id, mode = 'peek') {
 function refreshPeek(thread) {
   if (!thread) return closePeek();
   peek.dataset.view = view;
-  $('#channel').textContent = channels[view];
+  $('#channel').textContent = channels[view] || catalogue[view][0];
   showThreadHeading(thread);
   if (view === 'duty') {
     $('#dashboard').classList.toggle(
@@ -41,7 +41,7 @@ function refreshPeek(thread) {
     city.style.setProperty('--pan', -Math.max(0, focusLot - offset - 2) * 14 + 'vw');
   }
   if (peek.dataset.mode === 'follow') {
-    $('#readerGreen span').textContent = nextViewLabel(true);
+    $('#readerGreen span').textContent = 'Dashboards';
     $('#captionProject').textContent = $('#project').textContent;
     $('#captionTitle').textContent = $('#title').textContent;
     updateCaption();
@@ -92,7 +92,7 @@ function setReaderMode(mode) {
   keyGuide('readerNav', ['← / Back', back, backReader], !captions && ['↑ ↓', 'Scroll'],
     [captions && grid ? 'OK / →' : 'OK', ok, () => peekKey(13)],
     !(captions && grid) && ['→', mode === 'focus' ? 'Follow' : 'Focus', () => peekKey(39)]);
-  $('#readerGreen span').textContent = captions ? nextViewLabel(true) : 'To ' + nextViewLabel();
+  $('#readerGreen span').textContent = 'Dashboards';
   if (!peek.open) return;
   draw();
   if (mode === 'follow') {
@@ -146,14 +146,6 @@ function peekKey(key) {
     if (key === 13 || key === 39) {
       following = true;
       setReaderMode(key === 13 && view !== 'multi' ? 'peek' : 'focus');
-    } else if (key === 404) {
-      // Stay on the original subscription, even if the thread leaves the active page.
-      sceneId = selected;
-      dutyId = selected;
-      target = threads.find((t) => t.id === selected);
-      const fromGrid = view === 'multi';
-      cycleView();
-      if (fromGrid && peek.open) setReaderMode('follow');
     } else if (key === 403) closePeek(true);
     else if ([27, 37, 461].includes(key)) closePeek();
     return;
@@ -162,11 +154,7 @@ function peekKey(key) {
   else if (key === 38 || key === 40) scrollConversation(key === 38 ? -1 : 1);
   else if (key === 39) setReaderMode(peek.dataset.mode === 'peek' ? 'focus' : 'follow');
   else if (key === 403) closePeek(true);
-  else if (key !== 404) backReader();
-  else {
-    closePeek();
-    cycleView();
-  }
+  else backReader();
 }
 
 peek.oncancel = (event) => {
